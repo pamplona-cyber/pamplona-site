@@ -1,0 +1,45 @@
+# pamplona.ia.br
+
+Site da Pamplona Filmes e os webapps publicados em `pamplona.ia.br/<app>`.
+
+| Caminho | O que é |
+|---|---|
+| `/` | Central de projetos e ferramentas |
+| `/sorteio/` | Sorteador auditável com telão (controle) |
+| `/sorteio/telao` | Tela limpa para o telão (abre por HDMI ou por código) |
+| `/sorteio/verificar` | Refaz um sorteio a partir do arquivo de auditoria |
+| `/api/sala/<código>` | Canal em tempo real entre o controle e os telões |
+
+## Estrutura
+
+```
+public/            arquivos estáticos (o que vai para o ar)
+  assets/          design system comum (cores, fontes, cabeçalho, rodapé)
+  sorteio/         sorteador
+    js/core.js     sorteio auditável (SHA-256, semente, Fisher-Yates, filtros)
+    js/importar.js leitura de planilhas (CSV, Excel) e detecção de duplicatas
+    js/palco.js    as 5 animações (Octógono, Apagão, Plinko, Corrida, Roleta)
+    js/controle.js painel de controle
+    js/telao.js    tela do telão
+    vendor/        SheetJS 0.18.5 (Apache-2.0), carregado só ao abrir um Excel
+src/worker.js      Worker da Cloudflare: serve /public e o Durable Object "Sala"
+wrangler.jsonc     configuração da Cloudflare
+docs/ESTADO.md     memória do projeto entre conversas
+```
+
+## Rodar localmente
+
+```bash
+npm install
+npx wrangler dev
+```
+
+Abra http://127.0.0.1:8787/sorteio/. Para ver um modelo com nomes fictícios: `/sorteio/telao?demo=octogono&n=40&tempo=medio` (modelos: `octogono`, `apagao`, `plinko`, `corrida`, `roleta`; tempos: `rapido`, `medio`, `longo`, `emocao`).
+
+## Publicação
+
+Cloudflare › Workers & Pages › Create › Import a repository › `pamplona-site`. Cada push na branch de produção publica sozinho. Domínio: Settings › Domains & Routes › Custom domain `pamplona.ia.br`.
+
+## Privacidade
+
+As planilhas de participantes são lidas só no navegador de quem controla o sorteio e nunca entram neste repositório (`.gitignore` bloqueia `.csv`, `.xlsx` e `.xls`). Só os nomes de exibição (primeiro e último nome) passam pelo servidor quando se usa o telão em outro aparelho, e a sala se apaga em 24 horas.
