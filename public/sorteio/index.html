@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sorteador · Pamplona</title>
+<meta name="description" content="Sorteios auditáveis e animados para eventos: importe a lista do Sympla, escolha o modelo e mande para o telão.">
+<meta property="og:title" content="Sorteador · Pamplona">
+<meta property="og:description" content="Sorteios auditáveis e animados para eventos.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/assets/og.png">
+<meta name="theme-color" content="#121412">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="/assets/icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800;112,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/pamplona.css">
+<link rel="stylesheet" href="controle.css">
+</head>
+<body>
+<header class="pp-header gutter">
+  <div class="wrap">
+    <a class="pp-marca" href="/">PAMPLONA<small>Sorteador</small></a>
+    <div class="status" id="status" aria-live="polite"></div>
+    <a class="pp-voltar" href="/">← voltar para pamplona.ia.br</a>
+  </div>
+</header>
+
+<main class="gutter">
+<div class="wrap grade">
+
+<section class="bloco" id="secEvento">
+  <h2><span class="num">1</span> Evento</h2>
+  <div class="campos2">
+    <div><label for="evNome">Nome do evento</label><input type="text" id="evNome" placeholder="Ex.: Seminário João Miyao"></div>
+    <div class="linha-cor"><div><label for="evCor">Cor de destaque</label><input type="color" id="evCor" value="#e0313b"></div>
+      <div class="logo-campo"><label>Logo do evento</label>
+        <div class="logo-linha"><img id="evLogoPrev" alt="Logo do evento" hidden><label class="btn pequeno" for="evLogo">Escolher imagem</label><button class="btn pequeno" id="evLogoTira" type="button" hidden>Remover</button></div>
+        <input type="file" id="evLogo" accept="image/*" hidden>
+        <small class="dica">Use o logo em versão clara (branca), porque o telão tem fundo escuro.</small>
+      </div></div>
+  </div>
+  <div class="acoes">
+    <button class="btn pequeno" id="btnExporta" type="button">Baixar cópia do evento</button>
+    <label class="btn pequeno" for="arqEvento">Abrir cópia de evento</label><input type="file" id="arqEvento" accept=".json,application/json" hidden>
+    <button class="btn pequeno" id="btnNovo" type="button">Começar evento novo</button>
+  </div>
+</section>
+
+<section class="bloco" id="secPart">
+  <h2><span class="num">2</span> Participantes</h2>
+  <div id="partEditavel">
+    <div class="soltar" id="soltar" tabindex="0" role="button" aria-label="Escolher planilhas">
+      <b>Arraste uma ou mais planilhas aqui</b><span>ou toque para escolher · Excel (.xlsx, .xls) ou CSV</span>
+      <input type="file" id="arqs" accept=".xlsx,.xls,.csv,.ods,.txt" multiple hidden>
+    </div>
+    <details class="colar"><summary>Ou colar uma lista de nomes</summary>
+      <textarea id="colarTexto" rows="5" placeholder="Um nome por linha"></textarea>
+      <button class="btn pequeno" id="btnColar" type="button">Adicionar nomes</button>
+    </details>
+    <div id="msgImport" class="msg" hidden></div>
+    <ul class="arquivos" id="listaArqs"></ul>
+  </div>
+  <div id="resumoPart"></div>
+  <div id="dups"></div>
+  <div class="acoes" id="acoesCongela"></div>
+</section>
+
+<section class="bloco" id="secSorteios">
+  <h2><span class="num">3</span> Sorteios</h2>
+  <div class="campos-linha"><label for="qtdSorteios">Quantos sorteios neste evento?</label><input type="number" id="qtdSorteios" min="1" max="30" value="1"></div>
+  <div id="listaSorteios"></div>
+</section>
+
+<section class="bloco" id="secTelao">
+  <h2><span class="num">4</span> Telão</h2>
+  <p class="dica">O telão mostra só a animação, a marca e o ganhador. Este aparelho continua com todos os controles.</p>
+  <div class="dois">
+    <div class="opcao">
+      <h3>No mesmo computador (cabo HDMI)</h3>
+      <p>Abre uma segunda janela. Arraste para o telão e toque em <b>Tela cheia</b>. Funciona sem internet.</p>
+      <button class="btn" id="btnTelaoLocal" type="button">Abrir telão nesta máquina</button>
+    </div>
+    <div class="opcao">
+      <h3>Em outro aparelho</h3>
+      <p>O computador ligado ao telão abre um link ou digita um código. Precisa de internet nos dois.</p>
+      <button class="btn" id="btnSala" type="button">Criar código do telão</button>
+      <div id="infoSala" hidden></div>
+    </div>
+  </div>
+  <details class="demos"><summary>Ver os modelos com nomes fictícios</summary><div id="linksDemo" class="links-demo"></div></details>
+</section>
+
+<section class="bloco destaque" id="secAoVivo">
+  <h2><span class="num">5</span> Ao vivo</h2>
+  <div class="aovivo">
+    <div class="previa"><canvas id="previa" aria-label="Prévia do telão"></canvas><div class="previa-restam" id="previaRestam" hidden></div></div>
+    <div class="painel-aovivo" id="painelAoVivo"></div>
+  </div>
+</section>
+
+<section class="bloco" id="secRel">
+  <h2><span class="num">6</span> Relatório e auditoria</h2>
+  <p class="dica">O relatório traz a impressão digital da lista congelada, a semente de cada sorteio, a data e a hora. Com o arquivo de auditoria, qualquer pessoa refaz o sorteio em <a href="verificar.html">/sorteio/verificar</a> e chega ao mesmo resultado.</p>
+  <div class="acoes"><button class="btn" id="btnRel" type="button">Ver relatório</button><button class="btn" id="btnAudit" type="button">Baixar arquivo de auditoria</button></div>
+  <div id="relatorio" hidden></div>
+</section>
+
+</div>
+</main>
+<footer class="pp-footer gutter"><div class="wrap"><span>Pamplona Filmes · Fortaleza/CE</span><span>Os dados das planilhas ficam só neste aparelho.</span></div></footer>
+<script type="module" src="js/controle.js"></script>
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>

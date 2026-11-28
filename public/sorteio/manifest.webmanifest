@@ -1,0 +1,11 @@
+{
+  "name": "Sorteador Pamplona",
+  "short_name": "Sorteador",
+  "start_url": "/sorteio/",
+  "scope": "/sorteio/",
+  "display": "standalone",
+  "background_color": "#121412",
+  "theme_color": "#121412",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/assets/icone.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

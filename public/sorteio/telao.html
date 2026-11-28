@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c0d0f">
+<title>Telão do sorteio · Pamplona</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,700;112,800;112,900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #0c0d0f; color: #fff; font-family: "Archivo", "Arial Black", system-ui, sans-serif; overflow: hidden; }
+  #palco { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 3vw; padding: max(2.2vh, env(safe-area-inset-top, 0px)) max(3vw, 16px) 0; pointer-events: none; }
+  .logo-evento { max-height: 11vh; max-width: 30vw; object-fit: contain; }
+  .nome-evento { font-size: clamp(16px, 2.6vh, 30px); font-weight: 800; letter-spacing: -0.01em; max-width: 36vw; }
+  .info { text-align: right; max-width: 56vw; }
+  .info .qual { font-size: clamp(12px, 1.8vh, 20px); color: rgba(255,255,255,.65); font-weight: 700; }
+  .info .premio { font-size: clamp(18px, 3.6vh, 42px); font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; }
+  .info .marca { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px; font-size: clamp(12px, 1.8vh, 20px); color: rgba(255,255,255,.75); font-weight: 700; }
+  .info .marca img { max-height: 5vh; max-width: 14vw; object-fit: contain; }
+  .restam { position: fixed; left: max(2vw, 12px, env(safe-area-inset-left, 0px)); bottom: max(2.5vh, env(safe-area-inset-bottom, 0px)); background: rgba(10,12,14,.8); border: 2px solid var(--acento, #e0313b); border-radius: 999px; padding: .4em 1.1em; font-size: clamp(16px, 3vh, 36px); font-weight: 900; white-space: nowrap; pointer-events: none; }
+  .espera { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 3vh; text-align: center; padding: 6vh 6vw; pointer-events: none; }
+  .espera img { max-width: min(70vw, 900px); max-height: 38vh; object-fit: contain; }
+  .espera .titulo { font-size: clamp(24px, 6vh, 72px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; }
+  .espera .sub { font-size: clamp(14px, 2.6vh, 30px); color: rgba(255,255,255,.7); font-weight: 700; }
+  .conexao { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; font: 600 13px system-ui, sans-serif; color: rgba(255,255,255,.7); }
+  .conexao button { font: 700 14px system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
+  .ajuda { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 92vw); background: #17191c; border: 1px solid #2c3035; border-radius: 14px; padding: 22px; font: 16px/1.5 system-ui, sans-serif; }
+  .ajuda h1 { font: 800 24px "Archivo", sans-serif; margin: 0 0 8px; }
+  .ajuda input { font: 700 22px system-ui, sans-serif; letter-spacing: .15em; text-transform: uppercase; padding: 10px 12px; border-radius: 8px; border: 1.5px solid #444; background: #0c0d0f; color: #fff; width: 100%; margin: 8px 0 12px; }
+  .ajuda button { font: 700 16px system-ui, sans-serif; background: #d7262f; color: #fff; border: 0; border-radius: 999px; padding: 12px 18px; min-height: 44px; cursor: pointer; }
+  .ajuda p { color: #b9bec4; margin: 0 0 10px; }
+  [hidden] { display: none !important; }
+  body.limpo .conexao { opacity: 0; transition: opacity .6s; }
+  body.limpo .conexao:hover { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="palco" aria-label="Animação do sorteio"></canvas>
+<div class="hud" id="hud" hidden>
+  <div><img class="logo-evento" id="logoEvento" alt="" hidden><div class="nome-evento" id="nomeEvento"></div></div>
+  <div class="info"><div class="qual" id="qual"></div><div class="premio" id="premio"></div><div class="marca" id="marca" hidden><span id="marcaTexto"></span><img id="marcaLogo" alt="" hidden></div></div>
+</div>
+<div class="restam" id="restam" hidden></div>
+<div class="espera" id="espera">
+  <img id="esperaLogo" alt="" hidden>
+  <div class="titulo" id="esperaTitulo">Sorteio</div>
+  <div class="sub" id="esperaSub">Aguardando o controle…</div>
+</div>
+<div class="ajuda" id="ajuda" hidden>
+  <h1>Conectar este telão</h1>
+  <p>No aparelho que controla o sorteio, abra <b>Telão em outro aparelho</b> e digite aqui o código que aparecer.</p>
+  <form id="formSala"><input id="campoSala" maxlength="6" autocomplete="off" placeholder="ABC123" aria-label="Código da sala"><button>Conectar</button></form>
+  <p style="margin-top:12px">Se o telão está ligado no mesmo computador do controle, não precisa de código: abra esta tela pelo botão <b>Abrir telão nesta máquina</b>.</p>
+</div>
+<div class="conexao"><span id="statusConexao"></span><button id="btnTela" type="button">Tela cheia</button></div>
+<script type="module" src="js/telao.js"></script>
+</body>
+</html>

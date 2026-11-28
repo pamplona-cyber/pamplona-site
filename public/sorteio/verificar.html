@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Verificar sorteio · Pamplona</title>
+<meta name="description" content="Refaça um sorteio da Pamplona a partir do arquivo de auditoria e confira o ganhador.">
+<link rel="icon" href="/assets/icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/pamplona.css">
+<style>
+  main { padding-block: 28px 48px; }
+  h1 { font-size: clamp(30px, 4.4vw, 46px); }
+  .lede { font-size: 17px; max-width: 64ch; margin: 12px 0 22px; }
+  .caixa { background: var(--painel); border-radius: 14px; padding: 20px; margin-top: 16px; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .erro { color: var(--vermelho); font-weight: 700; }
+  .hash { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  .scroll { overflow-x: auto; }
+  ol { padding-left: 20px; max-width: 70ch; }
+  ol li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header class="pp-header gutter"><div class="wrap"><a class="pp-marca" href="/">PAMPLONA<small>Verificar sorteio</small></a><a class="pp-voltar" href="/sorteio/">← voltar ao sorteador</a></div></header>
+<main class="gutter"><div class="wrap">
+  <h1>Confira qualquer sorteio</h1>
+  <p class="lede">Carregue o arquivo de auditoria que o organizador publicou. Esta página refaz cada sorteio no seu aparelho, sem internet, e mostra se o ganhador bate.</p>
+  <label class="btn primario" for="arq">Escolher arquivo de auditoria (.json)</label>
+  <input type="file" id="arq" accept=".json,application/json" hidden>
+  <div id="saida"></div>
+  <div class="caixa">
+    <h2 style="font-size:22px;margin-bottom:8px">Como funciona</h2>
+    <ol>
+      <li>Antes de sortear, a lista é <b>congelada</b>: cada pessoa recebe um id e a lista inteira vira uma impressão digital SHA-256. Se alguém mudar uma letra, a impressão muda.</li>
+      <li>No clique, o sistema gera uma <b>semente</b> aleatória de 128 bits e registra data e hora.</li>
+      <li>Os ids de quem concorre são postos em ordem alfabética e embaralhados (Fisher-Yates). Cada número do embaralhamento vem de SHA-256("semente|impressão|chave|k"), com amostragem por rejeição para não ter viés.</li>
+      <li>O último da ordem é o ganhador. A animação no telão só encena essa ordem.</li>
+      <li>Se o ganhador estiver ausente, uma nova tentativa usa nova semente e tira o ausente da lista daquele sorteio. Tudo fica registrado.</li>
+    </ol>
+  </div>
+</div></main>
+<footer class="pp-footer gutter"><div class="wrap"><span>Pamplona Filmes · Fortaleza/CE</span><span>Nada deste arquivo sai do seu aparelho.</span></div></footer>
+<script type="module">
+import { hashLista, ordemDoSorteio, aplicaFiltro } from './js/core.js';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+document.getElementById('arq').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const out = document.getElementById('saida');
+  try {
+    const a = JSON.parse(await f.text());
+    if (a.formato !== 'pamplona-sorteio-auditoria-v1') throw new Error('Este não é um arquivo de auditoria do sorteador.');
+    const parts = a.lista.participantes;
+    const h = hashLista(parts);
+    const hashOk = h === a.lista.hash;
+    const nome = Object.fromEntries(parts.map((p) => [p.id, p.nome]));
+    let linhas = '', tudoOk = hashOk;
+    for (const s of a.sorteios) for (const r of s.tentativas) {
+      const eleg = aplicaFiltro(parts, s.filtro, r.excluidos).map((p) => p.id);
+      const ordem = ordemDoSorteio(eleg, r.semente, a.lista.hash, r.chave);
+      const g = ordem[ordem.length - 1];
+      const ok = g === r.ganhador && eleg.length === r.elegiveis;
+      tudoOk = tudoOk && ok;
+      linhas += `<tr><td>${s.numero}. ${esc(s.premio)}</td><td>${r.tentativa}</td><td>${eleg.length}</td><td class="hash">${esc(r.semente)}</td><td>${esc(nome[g])}</td><td>${esc(nome[r.ganhador])}</td><td class="${ok ? 'ok' : 'erro'}">${ok ? 'Confere' : 'NÃO confere'}</td></tr>`;
+    }
+    out.innerHTML = `<div class="caixa"><h2 style="font-size:24px">${esc(a.evento || 'Sorteio')}</h2>
+      <p class="${tudoOk ? 'ok' : 'erro'}" style="font-size:18px">${tudoOk ? 'Tudo confere: os ganhadores saem exatamente das sementes registradas.' : 'Atenção: algo não confere. Veja abaixo.'}</p>
+      <p>Lista com ${parts.length} participantes. Impressão digital registrada: <span class="hash">${esc(a.lista.hash)}</span><br>Impressão recalculada: <span class="hash">${h}</span> <span class="${hashOk ? 'ok' : 'erro'}">${hashOk ? 'igual' : 'diferente'}</span></p>
+      <div class="scroll"><table><thead><tr><th>Sorteio</th><th>Tentativa</th><th>Concorrendo</th><th>Semente</th><th>Resultado refeito</th><th>Registrado</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
+  } catch (err) { out.innerHTML = `<div class="caixa erro">${esc(err.message || 'Arquivo inválido.')}</div>`; }
+});
+</script>
+</body>
+</html>
