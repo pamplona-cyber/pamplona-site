@@ -1,0 +1,50 @@
+/* Design system pamplona.ia.br — cores, tipos, cabeçalho e rodapé comuns a todos os apps */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #121412);
+  --painel: light-dark(#f3f4f3, #1b1e1b);
+  --painel2: light-dark(#e8eae8, #242824);
+  --tinta: light-dark(#151715, #eef0ee);
+  --mudo: light-dark(#5a605a, #a3aaa3);
+  --linha: light-dark(#d7dad7, #333833);
+  --vermelho: light-dark(#c8102e, #ff4d5e);
+  --vermelho-forte: #d7262f;
+  --ok: light-dark(#1b6b39, #6fd39a);
+  --aviso: light-dark(#8a5a00, #ffc861);
+  --raio: 10px;
+  --fonte-titulo: "Archivo", "Arial Black", system-ui, sans-serif;
+  --fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--tinta); font: 16px/1.55 var(--fonte); overflow-x: clip; }
+a { color: inherit; }
+h1, h2, h3 { font-family: var(--fonte-titulo); font-stretch: 112%; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; margin: 0; }
+.gutter { padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1240px; margin: 0 auto; }
+
+/* Cabeçalho comum */
+.pp-header { border-top: 5px solid var(--vermelho-forte); background: var(--bg); border-bottom: 1px solid var(--linha); }
+.pp-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; flex-wrap: wrap; }
+.pp-marca { font-family: var(--fonte-titulo); font-stretch: 112%; font-weight: 800; letter-spacing: 0.02em; text-decoration: none; font-size: 18px; line-height: 1; }
+.pp-marca small { display: block; font: 600 11px var(--fonte); letter-spacing: 0.04em; color: var(--mudo); margin-top: 3px; }
+.pp-voltar { font-size: 14px; font-weight: 600; text-decoration: none; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--linha); }
+.pp-voltar:hover { border-color: var(--tinta); }
+
+/* Rodapé comum */
+.pp-footer { border-top: 1px solid var(--linha); color: var(--mudo); font-size: 14px; padding-block: 24px; }
+.pp-footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Botões e campos */
+.btn { font: 700 15px var(--fonte); min-height: 44px; padding: 10px 16px; border-radius: 999px; border: 1.5px solid var(--tinta); background: transparent; color: var(--tinta); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; }
+.btn:hover { background: var(--painel2); }
+.btn.primario { background: var(--vermelho-forte); border-color: var(--vermelho-forte); color: #fff; }
+.btn.primario:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.btn.pequeno { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--vermelho); outline-offset: 2px; }
+input[type=text], input[type=number], select, textarea { font: 16px var(--fonte); padding: 10px 12px; border-radius: 8px; border: 1.5px solid var(--linha); background: var(--bg); color: var(--tinta); width: 100%; }
+label { font-weight: 600; font-size: 14px; }

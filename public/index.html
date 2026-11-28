@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pamplona</title>
+<meta name="description" content="Pamplona Filmes: filmes publicitários e conteúdo de lutas em Fortaleza. Projetos, eventos e ferramentas num só lugar.">
+<meta property="og:title" content="Pamplona">
+<meta property="og:description" content="Projetos, eventos e ferramentas da Pamplona Filmes num só lugar.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pamplona.ia.br/">
+<meta property="og:image" content="https://pamplona.ia.br/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121412">
+<link rel="icon" href="/assets/icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800;112,900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/pamplona.css">
+<style>
+  .topo { background: #121412; color: #f1f2f1; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + clamp(40px, 7vw, 88px)); padding-bottom: clamp(36px, 6vw, 72px); position: relative; overflow: hidden; }
+  .topo::after { content: ""; position: absolute; right: -6vw; top: 50%; width: min(46vw, 560px); aspect-ratio: 1; transform: translateY(-50%); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M30 3h40l27 27v40L70 97H30L3 70V30z' fill='none' stroke='%23d7262f' stroke-width='5'/%3E%3C/svg%3E") center / contain no-repeat; opacity: .9; pointer-events: none; }
+  .topo .wrap { position: relative; z-index: 1; }
+  .topo h1 { font-size: clamp(44px, 9vw, 104px); font-weight: 900; letter-spacing: -0.03em; line-height: .95; }
+  .topo p { font-size: clamp(17px, 1.8vw, 21px); max-width: 34ch; color: #c9cec9; margin: 18px 0 0; }
+  .secao { padding-block: clamp(32px, 5vw, 60px); }
+  .secao h2 { font-size: clamp(26px, 3.4vw, 38px); margin-bottom: 6px; }
+  .secao > .wrap > p { color: var(--mudo); margin: 0 0 22px; max-width: 60ch; }
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .card { display: grid; grid-template-rows: auto 1fr auto; gap: 8px; text-decoration: none; background: var(--painel); border-radius: 14px; padding: 20px; min-height: 170px; border: 1.5px solid transparent; transition: border-color .15s, transform .15s; }
+  a.card:hover { border-color: var(--vermelho-forte); transform: translateY(-2px); }
+  .card h3 { font-size: 22px; }
+  .card p { margin: 0; color: var(--mudo); font-size: 15px; }
+  .card .pe { display: flex; justify-content: space-between; align-items: center; font-size: 14px; font-weight: 700; }
+  .card .seta { color: var(--vermelho); }
+  .tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--painel2); color: var(--mudo); }
+  .tag.vivo { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+  .card.breve { opacity: .75; }
+  .app .icone { width: 44px; height: 44px; border-radius: 10px; background: #141614; display: grid; place-items: center; }
+  .app .icone svg { width: 26px; height: 26px; }
+  @media (max-width: 900px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .cards { grid-template-columns: minmax(0, 1fr); } .topo::after { width: 62vw; right: -26vw; opacity: .35; } }
+</style>
+</head>
+<body>
+<header class="pp-header gutter"><div class="wrap"><a class="pp-marca" href="/">PAMPLONA<small>Filmes · Fortaleza/CE</small></a><nav style="display:flex;gap:16px;font-weight:600;font-size:15px"><a href="#ferramentas" style="text-decoration:none">Ferramentas</a><a href="#projetos" style="text-decoration:none">Projetos</a></nav></div></header>
+
+<section class="topo gutter">
+  <div class="wrap">
+    <h1>PAMPLONA</h1>
+    <p>Filmes publicitários e conteúdo de lutas. Aqui ficam os projetos, os eventos e as ferramentas que a gente cria.</p>
+  </div>
+</section>
+
+<section class="secao gutter" id="ferramentas">
+  <div class="wrap">
+    <h2>Ferramentas</h2>
+    <p>Aplicativos feitos para os nossos eventos e produções. Abrem no celular, sem instalar nada.</p>
+    <div class="cards">
+      <a class="card app" href="/sorteio/">
+        <div class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#d7262f" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></div>
+        <div><h3>Sorteador</h3><p>Sorteios auditáveis e animados para eventos, com a lista do Sympla e transmissão para o telão.</p></div>
+        <div class="pe"><span class="tag vivo">No ar</span><span class="seta">Abrir →</span></div>
+      </a>
+      <a class="card app" href="https://pamplona-cyber.github.io/octagon/" rel="noopener">
+        <div class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#d7262f" stroke-width="2"><path d="M8 3h8l5 5v8l-5 5H8l-5-5V8z"/></svg></div>
+        <div><h3>Octógono 3D</h3><p>O octógono em 3D para planejar eventos de luta.</p></div>
+        <div class="pe"><span class="tag">Mudando para cá</span><span class="seta">Abrir →</span></div>
+      </a>
+      <div class="card app breve">
+        <div class="icone" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8a908a" stroke-width="2"><path d="M3 20h18M5 20V9l7-5 7 5v11"/><path d="M9 20v-6h6v6"/></svg></div>
+        <div><h3>Estúdio Sala em 3D</h3><p>Maquete e planta do estúdio para visualizar cenários e montagens.</p></div>
+        <div class="pe"><span class="tag">Em breve</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="secao gutter" id="projetos" style="background:var(--painel)">
+  <div class="wrap">
+    <h2>Projetos</h2>
+    <p>Marcas e eventos que a Pamplona cria ou dos quais participa.</p>
+    <div class="cards" style="--painel: var(--bg)">
+      <a class="card" href="https://estudiosala.com.br" rel="noopener"><span class="tag" style="justify-self:start">Estúdio</span><div><h3>Estúdio Sala</h3><p>Estúdio para fotos e filmagens em Fortaleza.</p></div><div class="pe"><span>estudiosala.com.br</span><span class="seta">↗</span></div></a>
+      <a class="card" href="https://www.sympla.com.br/evento/joao-miyao-seminario-de-jiu-jitsu--cornerman-signature-seminar/3629994" rel="noopener"><span class="tag" style="justify-self:start">Seminários</span><div><h3>Cornerman Signature Seminar</h3><p>Seminários presenciais com grandes nomes das lutas.</p></div><div class="pe"><span>Próxima edição</span><span class="seta">↗</span></div></a>
+      <div class="card breve"><span class="tag" style="justify-self:start">Evento de MMA</span><div><h3>Acesso MMA</h3><p>Evento de MMA em Fortaleza, com transmissão ao vivo.</p></div><div class="pe"><span>Link em breve</span></div></div>
+      <div class="card breve"><span class="tag" style="justify-self:start">MMA</span><div><h3>Money Moicano MMA</h3><p>Página em preparação.</p></div><div class="pe"><span>Link em breve</span></div></div>
+      <a class="card" href="https://tiagopamplona.com" rel="noopener"><span class="tag" style="justify-self:start">Pessoal</span><div><h3>Tiago Pamplona</h3><p>Comentarista, narrador e criador de conteúdo de lutas.</p></div><div class="pe"><span>tiagopamplona.com</span><span class="seta">↗</span></div></a>
+    </div>
+  </div>
+</section>
+
+<footer class="pp-footer gutter"><div class="wrap"><span>Pamplona Filmes Ltda. · Fortaleza/CE</span><span>pamplona.ia.br</span></div></footer>
+</body>
+</html>
