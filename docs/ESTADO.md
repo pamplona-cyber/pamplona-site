@@ -16,10 +16,11 @@
 - Testado no navegador (Playwright): fluxo completo, celular 375px sem rolagem lateral, verificação "Tudo confere".
 
 ## 🔗 Links publicados
-- Ainda não publicado. Falta conectar o repositório na Cloudflare (ver abaixo).
+- https://pamplona-site.tiagocpamplona.workers.dev (publicado pela Cloudflare a partir do GitHub; testado em 28/11: páginas, telão local e remoto, verificação).
+- pamplona.ia.br: aguardando troca de nameservers no Registro.br.
 
 ## ⏭️ Próximos passos
-1. Tiago conecta o repositório na Cloudflare (Workers & Pages › Import a repository) e aponta o domínio.
+1. Tiago adiciona pamplona.ia.br na Cloudflare, troca os nameservers no Registro.br e liga o Custom domain no Worker.
 2. Ensaio com a planilha real do Sympla (Excel) e o telão do evento.
 3. V2 do sorteador: som/vinheta, temas por evento, histórico de vários eventos, QR code para o telão.
 4. Central: rodadas 2 a 5 da descoberta (conteúdo, visual, links reais dos projetos).
