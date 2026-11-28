@@ -1,0 +1,19 @@
+{
+  // Configuração da Cloudflare para pamplona.ia.br
+  // Publicação: Cloudflare > Workers & Pages > Import a repository > pamplona-site.
+  // Cada push na branch de produção publica sozinho.
+  "name": "pamplona-site",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-10-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SALA", "class_name": "Sala" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
+  "observability": { "enabled": true }
+}
