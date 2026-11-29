@@ -12,19 +12,23 @@
 <style>
   html, body { margin: 0; height: 100%; background: #0c0d0f; color: #fff; font-family: "Archivo", "Arial Black", system-ui, sans-serif; overflow: hidden; }
   #palco { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  .hud { position: fixed; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; gap: 3vw; padding: max(2.2vh, env(safe-area-inset-top, 0px)) max(3vw, 16px) 0; pointer-events: none; }
-  .logo-evento { max-height: 11vh; max-width: 30vw; object-fit: contain; }
+  .hud { position: fixed; left: 0; right: 0; top: 0; height: 10vh; display: flex; justify-content: space-between; align-items: center; gap: 2vw; padding: max(1vh, env(safe-area-inset-top, 0px)) max(1.5vw, 12px) 0; pointer-events: none; }
+  .logo-evento { max-height: 7.5vh; max-width: 22vw; object-fit: contain; display: block; }
   .nome-evento { font-size: clamp(16px, 2.6vh, 30px); font-weight: 800; letter-spacing: -0.01em; max-width: 36vw; }
-  .info { text-align: right; max-width: 56vw; }
+  .info { text-align: right; max-width: 70vw; display: flex; align-items: center; gap: 1.4vw; justify-content: flex-end; }
+  .info .txt { min-width: 0; }
+  .teste { background: #ffd166; color: #111; font-weight: 900; padding: .2em .7em; border-radius: 6px; font-size: clamp(14px, 2.6vh, 30px); letter-spacing: .06em; }
   .info .qual { font-size: clamp(12px, 1.8vh, 20px); color: rgba(255,255,255,.65); font-weight: 700; }
-  .info .premio { font-size: clamp(18px, 3.6vh, 42px); font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; }
-  .info .marca { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 6px; font-size: clamp(12px, 1.8vh, 20px); color: rgba(255,255,255,.75); font-weight: 700; }
-  .info .marca img { max-height: 5vh; max-width: 14vw; object-fit: contain; }
+  .info .premio { font-size: clamp(18px, 4.2vh, 50px); font-weight: 900; line-height: 1.02; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .info .marca { display: flex; align-items: center; gap: 10px; font-size: clamp(12px, 1.8vh, 20px); color: rgba(255,255,255,.75); font-weight: 700; }
+  .info .marca img { max-height: 6.5vh; max-width: 12vw; object-fit: contain; }
   .restam { position: fixed; left: max(2vw, 12px, env(safe-area-inset-left, 0px)); bottom: max(2.5vh, env(safe-area-inset-bottom, 0px)); background: rgba(10,12,14,.8); border: 2px solid var(--acento, #e0313b); border-radius: 999px; padding: .4em 1.1em; font-size: clamp(16px, 3vh, 36px); font-weight: 900; white-space: nowrap; pointer-events: none; }
   .espera { position: fixed; inset: 0; display: grid; place-items: center; align-content: center; gap: 3vh; text-align: center; padding: 6vh 6vw; pointer-events: none; }
   .espera img { max-width: min(70vw, 900px); max-height: 38vh; object-fit: contain; }
   .espera .titulo { font-size: clamp(24px, 6vh, 72px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; }
   .espera .sub { font-size: clamp(14px, 2.6vh, 30px); color: rgba(255,255,255,.7); font-weight: 700; }
+  @media (min-aspect-ratio: 13/10) and (min-width: 640px) { .restam { display: none; } }
+  .conexao input[type=range] { width: 110px; accent-color: #d7262f; }
   .conexao { position: fixed; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; font: 600 13px system-ui, sans-serif; color: rgba(255,255,255,.7); }
   .conexao button { font: 700 14px system-ui, sans-serif; color: #fff; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
   .ajuda { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, 92vw); background: #17191c; border: 1px solid #2c3035; border-radius: 14px; padding: 22px; font: 16px/1.5 system-ui, sans-serif; }
@@ -41,7 +45,7 @@
 <canvas id="palco" aria-label="Animação do sorteio"></canvas>
 <div class="hud" id="hud" hidden>
   <div><img class="logo-evento" id="logoEvento" alt="" hidden><div class="nome-evento" id="nomeEvento"></div></div>
-  <div class="info"><div class="qual" id="qual"></div><div class="premio" id="premio"></div><div class="marca" id="marca" hidden><span id="marcaTexto"></span><img id="marcaLogo" alt="" hidden></div></div>
+  <div class="info"><span class="teste" id="selo" hidden>TESTE</span><div class="txt"><div class="qual" id="qual"></div><div class="premio" id="premio"></div></div><div class="marca" id="marca" hidden><span id="marcaTexto"></span><img id="marcaLogo" alt="" hidden></div></div>
 </div>
 <div class="restam" id="restam" hidden></div>
 <div class="espera" id="espera">
@@ -55,7 +59,7 @@
   <form id="formSala"><input id="campoSala" maxlength="6" autocomplete="off" placeholder="ABC123" aria-label="Código da sala"><button>Conectar</button></form>
   <p style="margin-top:12px">Se o telão está ligado no mesmo computador do controle, não precisa de código: abra esta tela pelo botão <b>Abrir telão nesta máquina</b>.</p>
 </div>
-<div class="conexao"><span id="statusConexao"></span><button id="btnTela" type="button">Tela cheia</button></div>
+<div class="conexao"><span id="statusConexao"></span><button id="btnSom" type="button">Ativar som</button><input type="range" id="volume" min="0" max="1" step="0.05" aria-label="Volume" hidden><button id="btnTela" type="button">Tela cheia</button></div>
 <script type="module" src="js/telao.js"></script>
 </body>
 </html>

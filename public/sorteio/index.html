@@ -50,18 +50,20 @@
 <section class="bloco" id="secPart">
   <h2><span class="num">2</span> Participantes</h2>
   <div id="partEditavel">
-    <div class="soltar" id="soltar" tabindex="0" role="button" aria-label="Escolher planilhas">
-      <b>Arraste uma ou mais planilhas aqui</b><span>ou toque para escolher · Excel (.xlsx, .xls) ou CSV</span>
-      <input type="file" id="arqs" accept=".xlsx,.xls,.csv,.ods,.txt" multiple hidden>
+    <div class="instrucao"><b>Anexe a lista com nome + tipo de ingresso (categoria).</b> No Sympla: Participantes → Exportar → <b>Excel</b>. Com a categoria dá para dar mais chances a um grupo (ex.: Signature 2x) e fazer sorteios só para certos ingressos.</div>
+    <div class="soltar" id="soltar" tabindex="0" role="button" aria-label="Escolher arquivos da lista">
+      <b>Arraste um ou mais arquivos aqui</b><span>ou toque para escolher · Excel, CSV, PDF ou foto/print da lista</span>
+      <input type="file" id="arqs" accept=".xlsx,.xls,.csv,.ods,.txt,.pdf,image/*" multiple hidden>
     </div>
     <details class="colar"><summary>Ou colar uma lista de nomes</summary>
-      <textarea id="colarTexto" rows="5" placeholder="Um nome por linha"></textarea>
+      <textarea id="colarTexto" rows="5" placeholder="Um nome por linha. Para incluir a categoria: Nome; Categoria"></textarea>
       <button class="btn pequeno" id="btnColar" type="button">Adicionar nomes</button>
     </details>
     <div id="msgImport" class="msg" hidden></div>
     <ul class="arquivos" id="listaArqs"></ul>
   </div>
   <div id="resumoPart"></div>
+  <div id="revisao"></div>
   <div id="dups"></div>
   <div class="acoes" id="acoesCongela"></div>
 </section>
@@ -93,6 +95,7 @@
 
 <section class="bloco destaque" id="secAoVivo">
   <h2><span class="num">5</span> Ao vivo</h2>
+  <label class="op-som"><input type="checkbox" id="somPrevia"> Som também nesta tela</label>
   <div class="aovivo">
     <div class="previa"><canvas id="previa" aria-label="Prévia do telão"></canvas><div class="previa-restam" id="previaRestam" hidden></div></div>
     <div class="painel-aovivo" id="painelAoVivo"></div>

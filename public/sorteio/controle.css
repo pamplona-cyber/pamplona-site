@@ -100,3 +100,26 @@ input[type=color] { width: 64px; height: 44px; padding: 2px; border: 1.5px solid
   #relatorio, #relatorio * { visibility: visible; }
   #relatorio { position: absolute; left: 0; top: 0; width: 100%; margin: 0; }
 }
+
+.instrucao { background: var(--bg); border-left: 4px solid var(--vermelho-forte); border-radius: 8px; padding: 10px 14px; font-size: 14px; margin-bottom: 10px; }
+.revisao { margin-top: 14px; background: var(--bg); border-radius: 10px; padding: 10px 14px; }
+.revisao summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.scroll { overflow-x: auto; }
+.tab-rev { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tab-rev th, .tab-rev td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+.tab-rev th { font-size: 13px; color: var(--mudo); }
+.tab-rev input { padding: 6px 8px; font-size: 15px; min-width: 150px; }
+.tab-rev td.telao { font-weight: 700; white-space: nowrap; }
+.tab-rev td.origem { font-size: 12px; color: var(--mudo); max-width: 140px; overflow-wrap: anywhere; }
+.tab-rev tr.cortado input[data-rev=nome] { border-color: var(--aviso); }
+.tab-rev tr.fora { opacity: .45; }
+.tab-rev .alerta { display: block; color: var(--aviso); font-weight: 700; font-size: 12px; }
+.tab-rev .btn.pequeno { min-height: 32px; padding: 4px 10px; }
+.pesos { margin-top: 10px; }
+.pesos summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+.op.peso input { width: 56px; padding: 4px 6px; font-size: 15px; }
+.mini-logo { max-height: 36px; background: #1a1c1f; padding: 3px 6px; border-radius: 6px; }
+.ganhador.ausente { opacity: .55; background: var(--painel2); }
+.item-sorteio.teste { border: 2px dashed #c99a2e; }
+.op-som { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+.op-som input { width: 18px; height: 18px; }

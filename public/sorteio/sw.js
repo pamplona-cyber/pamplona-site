@@ -1,10 +1,10 @@
 // Deixa o sorteador funcionando sem internet depois da primeira visita.
 // Estratégia: rede primeiro (para pegar atualizações) e, sem rede, a cópia guardada.
-const VERSAO = 'sorteio-v1';
+const VERSAO = 'sorteio-v2';
 const ARQUIVOS = [
   './', 'index.html', 'telao', 'telao.html', 'verificar.html', 'controle.css', 'manifest.webmanifest',
-  'js/core.js', 'js/importar.js', 'js/palco.js', 'js/sync.js', 'js/controle.js', 'js/telao.js',
-  'vendor/xlsx.full.min.js', '/assets/pamplona.css', '/assets/icone.svg',
+  'js/core.js', 'js/importar.js', 'js/palco.js', 'js/sync.js', 'js/controle.js', 'js/telao.js', 'js/som.js',
+  'vendor/xlsx.full.min.js', 'vendor/pdf.min.js', 'vendor/pdf.worker.min.js', '/assets/pamplona.css', '/assets/icone.svg',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSAO).then((c) => Promise.all(ARQUIVOS.map((a) => c.add(a).catch(() => {})))).then(() => self.skipWaiting()));
