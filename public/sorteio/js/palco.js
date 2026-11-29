@@ -15,12 +15,13 @@ const cor = (i, l = 55, a = 1) => `hsla(${(i * 137.508) % 360} 78% ${l}% / ${a})
 
 // ---------- Plano de eliminação (Octógono, Apagão, Corrida) ----------
 function planoPadrao(p, L, rv) {
-  const N = p.names.length, D = p.dur, ord = p.order;
+  const N = p.names.length, D = p.dur, ord = p.order, nv = Math.min(p.nv || 1, N);
+  L = Math.min(N, Math.max(L, nv + 1));
   const fora = new Float64Array(N).fill(Infinity);
   const nIntro = Math.max(0, N - L);
   const introFim = nIntro ? Math.min(5, D * 0.32) : 0;
   for (let k = 0; k < nIntro; k++) fora[ord[k]] = 0.5 + (introFim - 0.5) * Math.pow((k + 1) / nIntro, 0.85);
-  const m = Math.min(L, N) - 1;
+  const m = Math.max(0, L - nv);
   const ini = introFim + 0.8;
   const expo = p.tempo === 'emocao' ? 1.75 : p.tempo === 'longo' ? 1.5 : 1.3;
   for (let k = 0; k < m; k++) fora[ord[nIntro + k]] = ini + (D - ini) * Math.pow((k + 1) / m, expo);
@@ -126,13 +127,13 @@ function octogono(p, rv) {
   const N = p.names.length, L = Math.min(N, LEGIVEL.octogono);
   const pl = planoPadrao(p, L, rv);
   const R0 = 10, cam = camera(56, 30);
-  const vencedor = p.order[N - 1], vice = N > 1 ? p.order[N - 2] : -1;
+  const nv = p.nv || 1, vencedor = p.order[N - 1], vice = nv === 1 && N > 1 ? p.order[N - 2] : -1;
   const bolas = p.names.map((_, i) => {
     const a = rv() * TAU, d = Math.sqrt(rv()) * R0 * 0.8;
     const ang = rv() * TAU, v = 2 + rv() * 2.5;
     return { x: Math.cos(a) * d, z: Math.sin(a) * d, vx: Math.cos(ang) * v, vz: Math.sin(ang) * v, y: 0, vy: 0, r: 0.5, saiu: false };
   });
-  let tsim = 0;
+  let tsim = 0, agora = 0;
   const vivos = (t) => { let n = 0; for (let i = 0; i < N; i++) if (pl.fora[i] > t) n++; return n; };
   const raioArena = (n) => R0 * (0.5 + 0.5 * Math.sqrt(n / N));
   const raioBola = (n) => clamp(R0 * 0.62 / Math.sqrt(Math.max(n, 1)), 0.42, 1.35);
@@ -141,7 +142,7 @@ function octogono(p, rv) {
   function passo(t, dt) {
     const n = vivos(t), R = raioArena(n), rb = raioBola(n);
     const parede = R * Math.cos(Math.PI / 8);
-    const duelo = n === 2 && N > 1;
+    const duelo = n === 2 && N > 1 && nv === 1;
     for (let i = 0; i < N; i++) {
       const b = bolas[i];
       b.r += (rb - b.r) * 0.05;
@@ -190,24 +191,25 @@ function octogono(p, rv) {
             const d = Math.sqrt(dd), nx = dx / d, nz = dz / d, sobra = (mn - d) / 2;
             a.x -= nx * sobra; a.z -= nz * sobra; b.x += nx * sobra; b.z += nz * sobra;
             const rel = (b.vx - a.vx) * nx + (b.vz - a.vz) * nz;
-            if (rel < 0) { a.vx += rel * nx; a.vz += rel * nz; b.vx -= rel * nx; b.vz -= rel * nz; }
+            if (rel < 0) { a.vx += rel * nx; a.vz += rel * nz; b.vx -= rel * nx; b.vz -= rel * nz; if (rel < -2.5 && agora - t < 0.08) M.sons.push(['bump', Math.min(1, -rel / 9)]); }
           }
         }
       }
     }
   }
 
-  return {
+  const M = { pos: {}, sons: [], eventos: pl.quases.map((q) => ({ t: q.t + 0.4, tipo: 'quase' })),
     fora: pl.fora, fim: p.dur,
     desenha(ctx, W, H, t) {
       const dt = 1 / 60;
+      agora = t;
       let guarda = 0;
       while (tsim + dt <= t && guarda++ < 6000) { passo(tsim, dt); tsim += dt; }
       const n = vivos(t), R = raioArena(n);
       const hs = 2.2; // altura da grade
       const pts = [];
       for (let k = 0; k < 8; k++) { const a = k * TAU / 8 + Math.PI / 8; pts.push([Math.cos(a) * R0 * 1.12, 0, Math.sin(a) * R0 * 1.12], [Math.cos(a) * R0 * 1.12, hs, Math.sin(a) * R0 * 1.12]); }
-      cam.ajusta(pts, W, H, { l: W * 0.04, r: W * 0.04, t: H * 0.16, b: H * 0.06 });
+      cam.ajusta(pts, W, H, { l: W * 0.02, r: W * 0.02, t: H * 0.03, b: H * 0.03 });
       const oct = (raio, y) => Array.from({ length: 8 }, (_, k) => { const a = k * TAU / 8 + Math.PI / 8; return cam.p(Math.cos(a) * raio, y, Math.sin(a) * raio); });
       // lona externa
       const ext = oct(R0 * 1.12, 0);
@@ -245,6 +247,7 @@ function octogono(p, rv) {
       }
       for (const { b, i } of lista) {
         const [bx, by, s] = cam.p(b.x, b.r + b.y, b.z);
+        M.pos[i] = [bx, by];
         const out = pl.fora[i] <= t;
         esfera(ctx, bx, by, b.r * s, i, out ? clamp(1 - (t - b.tOut) / 1.6, 0, 1) : 1, false);
         const q = quaseDe(i, t);
@@ -255,11 +258,12 @@ function octogono(p, rv) {
       for (const { b, i } of [...lista].reverse()) {
         const out = pl.fora[i] <= t;
         const [bx, by, s] = cam.p(b.x, b.r * 2 + b.y + 0.35, b.z);
-        if (out) { const u = t - b.tOut; if (n <= L) rotulo(ctx, `${p.names[i]} · FORA`, bx, by - u * 30, H * 0.024, { fundo: p.acento, alfa: clamp(1.4 - u, 0, 1) }); }
-        else if (n <= L) rotuloLivre(ctx, usados, p.names[i], bx, by, clamp(b.r * s * 0.5, 13, H * 0.032));
+        if (out) { const u = t - b.tOut; if (n <= L) rotulo(ctx, `${p.names[i]} · FORA`, bx, by - u * 30, H * 0.034, { fundo: p.acento, alfa: clamp(1.4 - u, 0, 1) }); }
+        else if (n <= L) rotuloLivre(ctx, usados, p.names[i], bx, by, clamp(b.r * s * 0.62, 15, H * 0.05));
       }
     },
   };
+  return M;
 }
 
 // =====================================================================
@@ -269,7 +273,8 @@ function apagao(p, rv) {
   const N = p.names.length, L = Math.min(N, LEGIVEL.apagao);
   const pl = planoPadrao(p, L, rv);
   // Momentos de reorganização: quando os vivos cruzam estes limites
-  const limites = [L, 30, 16, 8, 4, 2].filter((x, k, a) => x < N && a.indexOf(x) === k);
+  const nv = p.nv || 1;
+  const limites = [L, 30, 16, 8, 4, 2].filter((x, k, a) => x < N && x > nv && a.indexOf(x) === k);
   const ordFora = [...Array(N).keys()].sort((a, b) => pl.fora[a] - pl.fora[b]);
   const layouts = [{ t: -1, ids: [...Array(N).keys()] }];
   limites.forEach((lim) => {
@@ -296,11 +301,11 @@ function apagao(p, rv) {
     lay.ids.forEach((id, k) => { const c = k % g.c, r = Math.floor(k / g.c); m[id] = [ox + c * tw, oy + r * th, tw, th]; });
     return m;
   };
-  return {
+  const M = { pos: {}, sons: [], eventos: pl.quases.map((q) => ({ t: q.t + 0.4, tipo: 'quase' })),
     fora: pl.fora, fim: p.dur,
     desenha(ctx, W, H, t) {
       let li = 0; while (li + 1 < layouts.length && layouts[li + 1].t <= t) li++;
-      const area = [W * 0.04, H * 0.17, W * 0.92, H * 0.74];
+      const area = [W * 0.01, H * 0.02, W * 0.98, H * 0.96];
       const atual = rects(layouts[li], area[2], area[3], area[0], area[1]);
       const ant = li > 0 ? rects(layouts[li - 1], area[2], area[3], area[0], area[1]) : atual;
       const u = li > 0 ? saiCubica((t - layouts[li].t) / 0.8) : 1;
@@ -308,6 +313,7 @@ function apagao(p, rv) {
         const a = ant[id] || atual[id], b = atual[id];
         let [x, y, w, h] = [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u), lerp(a[3], b[3], u)];
         const gap = Math.max(2, h * 0.08); x += gap / 2; y += gap / 2; w -= gap; h -= gap;
+        M.pos[id] = [x + w / 2, y + h / 2];
         const out = pl.fora[id] <= t, du = t - pl.fora[id];
         const q = pl.quases.find((q) => q.i === id && t >= q.t && t < q.t + 1.4);
         // vira a placa ao apagar
@@ -320,7 +326,7 @@ function apagao(p, rv) {
         ctx.fillStyle = 'rgba(0,0,0,.35)'; rr(ctx, -w / 2 + 3, -h / 2 + 5, w, h, h * 0.18); ctx.fill();
         ctx.fillStyle = fundo; rr(ctx, -w / 2, -h / 2, w, h, h * 0.18); ctx.fill();
         if (vivo) { const gl = ctx.createLinearGradient(0, -h / 2, 0, h / 2); gl.addColorStop(0, 'rgba(255,255,255,.22)'); gl.addColorStop(0.5, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; rr(ctx, -w / 2, -h / 2, w, h, h * 0.18); ctx.fill(); }
-        const px = textoAjustado(ctx, p.names[id], w * 0.88, h * 0.42);
+        const px = textoAjustado(ctx, p.names[id], w * 0.88, h * 0.52);
         ctx.fillStyle = vivo ? '#fff' : 'rgba(255,255,255,.28)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(p.names[id], 0, px * 0.05);
         if (!vivo) { ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-w * 0.4, 0); ctx.lineTo(w * 0.4, 0); ctx.stroke(); }
@@ -328,6 +334,7 @@ function apagao(p, rv) {
       }
     },
   };
+  return M;
 }
 
 // =====================================================================
@@ -335,7 +342,8 @@ function apagao(p, rv) {
 // =====================================================================
 function plinko(p, rv) {
   const N = p.names.length, D = p.dur, ord = p.order;
-  const L = Math.min(N, LEGIVEL.plinko);
+  const nvP = Math.min(p.nv || 1, N);
+  const L = Math.min(N, Math.max(LEGIVEL.plinko, nvP + 1));
   const fora = new Float64Array(N).fill(Infinity);
   const LINHAS = 10, BASE = 7, OURO = 3; // 14 posições horizontais (h = -7..6)
   const rodadas = [];
@@ -344,12 +352,12 @@ function plinko(p, rv) {
   const introFim = nIntro ? Math.min(5.5, D * 0.36) : 0;
   if (nIntro) rodadas.push({ t0: 0.2, t1: introFim, ids: [...Array(N).keys()], fora: ord.slice(0, nIntro) });
   cursor = nIntro;
-  const R = Math.max(1, Math.min({ rapido: 1, medio: 2, longo: 3, emocao: 4 }[p.tempo] || 2, L - 1));
+  const R = Math.max(1, Math.min({ rapido: 1, medio: 2, longo: 3, emocao: 4 }[p.tempo] || 2, L - nvP));
   const tamanhos = [];
-  for (let k = 0; k <= R; k++) tamanhos.push(Math.max(1, Math.round(Math.pow(L, 1 - k / R))));
-  for (let k = 1; k <= R; k++) if (tamanhos[k] >= tamanhos[k - 1]) tamanhos[k] = tamanhos[k - 1] - 1;
-  tamanhos[R] = 1;
-  for (let k = 1; k < R; k++) if (tamanhos[k] <= tamanhos[R]) tamanhos[k] = tamanhos[R] + (R - k);
+  for (let k = 0; k <= R; k++) tamanhos.push(Math.max(nvP, Math.round(nvP * Math.pow(L / nvP, 1 - k / R))));
+  tamanhos[0] = L; tamanhos[R] = nvP;
+  for (let k = R - 1; k >= 1; k--) if (tamanhos[k] <= tamanhos[k + 1]) tamanhos[k] = tamanhos[k + 1] + 1;
+  for (let k = 1; k < R; k++) if (tamanhos[k] >= tamanhos[k - 1]) tamanhos[k] = tamanhos[k - 1] - 1;
   const ini = introFim + 0.4, durR = (D - ini) / R;
   for (let k = 0; k < R; k++) {
     const vivos = ord.slice(cursor);
@@ -376,7 +384,8 @@ function plinko(p, rv) {
     const dur = rd.t1 - rd.t0;
     const tq = Math.min(2.6, dur * (rd.final ? 0.75 : 0.5));
     const nb = rd.ids.length;
-    const stag = rd.final ? 0 : Math.min(0.35, (dur - tq - 0.4) / Math.max(1, nb));
+    const simult = rd.final && nb <= 6;
+    const stag = simult ? 0 : Math.min(0.35, (dur - tq - 0.4) / Math.max(1, nb));
     const embaralha = [...rd.ids].sort(() => rv() - 0.5);
     embaralha.forEach((id, k) => {
       let cesto = OURO;
@@ -384,7 +393,7 @@ function plinko(p, rv) {
         const quase = rd.final || rv() < 0.3;
         cesto = quase ? (rv() < 0.5 ? 2 : 4) : [0, 1, 2, 4, 5, 6][Math.floor(rv() * 6)];
       }
-      const st = rd.final ? rd.t1 - tq - 0.15 : rd.t0 + 0.15 + k * stag;
+      const st = simult ? rd.t1 - tq - 0.15 : rd.t0 + 0.15 + k * stag;
       const q = { id, ri, cesto, t0: st, tq, hs: caminho(cesto, rv() < 0.5 ? -1 : 0), sai: sai.has(id), slot: 0, k, nb };
       quedas.push(q);
       if (q.sai) fora[id] = st + tq;
@@ -393,10 +402,10 @@ function plinko(p, rv) {
   // posição de empilhamento dentro do cesto
   const contagem = {};
   quedas.forEach((q) => { const k = `${q.ri}:${q.cesto}`; q.slot = contagem[k] = (contagem[k] || 0) + 1; });
-  return {
+  const M = { pos: {}, sons: [], eventos: [],
     fora, fim: D,
     desenha(ctx, W, H, t) {
-      const topo = H * 0.18, alt = H * 0.78;
+      const topo = H * 0.07, alt = H * 0.91;
       const esp = Math.min(W * 0.84 / 14, alt / (LINHAS + 3.2));
       const cx = W / 2 - esp * 0.5, x = (h) => cx + (h + 0.5) * esp, yl = (k) => topo + esp * 0.8 + k * esp;
       const yc = yl(LINHAS) + esp * 0.4, hc = esp * 2.1;
@@ -432,12 +441,13 @@ function plinko(p, rv) {
         if (q.ri !== rd) continue;
         const u = (t - q.t0) / q.tq;
         let px, py, ap = 1;
-        if (u < 0) { ap = rodadas[rd].final ? 1 : 0; px = cx + esp * 0.5 + (q.k - (q.nb - 1) / 2) * esp * 2.6; py = topo - esp * 0.1; }
+        if (u < 0) { ap = rodadas[rd].final ? 1 : 0; px = cx + esp * 0.5 + (q.k - (q.nb - 1) / 2) * Math.min(esp * 2.6, esp * 13 / Math.max(1, q.nb)); py = topo - esp * 0.1; }
         else if (u < 1) {
           const f = u * (LINHAS + 1), k = Math.floor(f), w = f - k;
           const ha = q.hs[Math.min(k, LINHAS)], hb = k + 1 <= LINHAS ? q.hs[k + 1] : ha;
           px = lerp(x(ha), x(hb), w) + esp * 0.5;
-          if (rodadas[rd].final && k === 0) px = lerp(cx + esp * 0.5 + (q.k - (q.nb - 1) / 2) * esp * 2.6, px, w);
+          if (rodadas[rd].final && k === 0) px = lerp(cx + esp * 0.5 + (q.k - (q.nb - 1) / 2) * Math.min(esp * 2.6, esp * 13 / Math.max(1, q.nb)), px, w);
+          if (q.ultLinha !== k) { q.ultLinha = k; M.sons.push(['tick', 0.25]); }
           py = k < LINHAS ? lerp(yl(k), yl(k + 1), w) + esp * 0.5 - Math.sin(w * Math.PI) * esp * 0.35 : lerp(yl(LINHAS), yc + hc * 0.6, w);
         } else {
           const c = q.cesto, x0 = x(-7 + c * 2);
@@ -447,12 +457,14 @@ function plinko(p, rv) {
           py = yc + hc - esp * 0.75 - rb - Math.floor(sl / por) * rb * 1.7;
           if (q.sai) ap = clamp(1 - (u - 1) * q.tq / 1.2, 0.25, 1);
         }
+        M.pos[q.id] = [px, py];
         esfera(ctx, px, py, rb, q.id, ap, q.sai && u >= 1);
         if (ap > 0.3 && nBolas <= L) rotulos.push([p.names[q.id], px, py - rb - esp * 0.35, q.sai && u >= 1]);
       }
-      const usados = []; for (const [nm, lx, ly, sai] of rotulos) rotuloLivre(ctx, usados, nm, lx, ly, esp * (rodadas[rd].final ? 0.45 : 0.34), { alfa: sai ? 0.5 : 1, fundo: sai ? 'rgba(10,12,14,.6)' : 'rgba(10,12,14,.82)' });
+      const usados = []; for (const [nm, lx, ly, sai] of rotulos) rotuloLivre(ctx, usados, nm, lx, ly, esp * (rodadas[rd].final ? 0.58 : 0.42), { alfa: sai ? 0.5 : 1, fundo: sai ? 'rgba(10,12,14,.6)' : 'rgba(10,12,14,.82)' });
     },
   };
+  return M;
 }
 
 // =====================================================================
@@ -466,6 +478,7 @@ function corrida(p, rv) {
   const fase = p.names.map(() => [rv() * TAU, rv() * TAU, 0.6 + rv() * 0.9, 0.3 + rv() * 0.5]);
   const faixa = p.names.map(() => (rv() - 0.5) * 1.5);
   const vencedor = p.order[N - 1];
+  const vice = (p.nv || 1) === 1 && N > 1 ? p.order[N - 2] : -1;
   const Lr = 14, Rr = 6, Wt = 4; // reta, raio, largura
   const per = 2 * Lr + TAU * Rr;
   const ponto = (u, lado) => { // u em [0,1)
@@ -483,7 +496,7 @@ function corrida(p, rv) {
     const ruido = Math.sin(t * w1 + f1) * 0.6 + Math.sin(t * w2 * 1.7 + f2) * 0.4;
     let v = base - voltas * 0.07 * Math.pow(x, 1.2) * rank[i] - voltas * 0.025 * Math.sin(Math.PI * x) * ruido;
     const e = pl.fora[i];
-    if (e < Infinity && N > 1 && i !== p.order[N - 2]) v -= voltas * 0.06 * suave((t - (e - 2.2)) / 2.2);
+    if (e < Infinity && N > 1 && i !== vice) v -= voltas * 0.06 * suave((t - (e - 2.2)) / 2.2);
     for (const q of pl.quases) if (q.i === i) {
       const g = Math.exp(-Math.pow((t - (q.t + 1)) / 1.4, 2));
       v += voltas * (i === vencedor ? -0.05 : 0.07) * g;
@@ -493,11 +506,11 @@ function corrida(p, rv) {
   };
   const congela = new Float64Array(N).fill(NaN);
   const cam = camera(50, 40);
-  return {
+  const M = { pos: {}, sons: [], eventos: pl.quases.map((q) => ({ t: q.t + 0.4, tipo: 'quase' })),
     fora: pl.fora, fim: D,
     desenha(ctx, W, H, t) {
       const pts = [[-Lr / 2 - Rr - Wt, 0, -Rr - Wt], [Lr / 2 + Rr + Wt, 0, -Rr - Wt], [-Lr / 2 - Rr - Wt, 0, Rr + Wt], [Lr / 2 + Rr + Wt, 0, Rr + Wt]];
-      cam.ajusta(pts, W, H, { l: W * 0.2, r: W * 0.03, t: H * 0.18, b: H * 0.05 });
+      cam.ajusta(pts, W, H, { l: W * 0.17, r: W * 0.02, t: H * 0.04, b: H * 0.04 });
       // gramado e pista
       const contorno = (lado) => { const a = []; for (let k = 0; k <= 120; k++) { const [x, z] = ponto(k / 120, lado); a.push(cam.p(x, 0, z)); } return a; };
       const ext = contorno(1.15), int = contorno(-1.15);
@@ -528,7 +541,7 @@ function corrida(p, rv) {
         let y = rb, alfa = 1;
         if (out) {
           const u = t - pl.fora[i];
-          if (i === p.order[N - 2]) { alfa = 1; }
+          if (i === vice) { alfa = 1; }
           else { const [cx, cz] = ponto(pr, -2.2); x = lerp(x, cx, suave(u / 0.8)); z = lerp(z, cz, suave(u / 0.8)); y = rb + Math.sin(clamp(u / 0.8, 0, 1) * Math.PI) * 1.6; alfa = clamp(1 - (u - 0.6) / 1, 0, 1); }
           if (alfa <= 0) continue;
         } else vivos.push({ i, pr });
@@ -536,27 +549,28 @@ function corrida(p, rv) {
       }
       itens.sort((a, b) => b.z - a.z);
       for (const it of itens) { const [sx, sy, s] = cam.p(it.x, 0, it.z); sombra(ctx, sx, sy, rb * s, rb * s * 0.45, 0.3 * it.alfa); }
-      for (const it of itens) { const [sx, sy, s] = cam.p(it.x, it.y, it.z); esfera(ctx, sx, sy, rb * s, it.i, it.alfa, it.out && it.i !== p.order[N - 2]); it.sx = sx; it.sy = sy; it.s = s; }
+      for (const it of itens) { const [sx, sy, s] = cam.p(it.x, it.y, it.z); esfera(ctx, sx, sy, rb * s, it.i, it.alfa, it.out && it.i !== vice); it.sx = sx; it.sy = sy; it.s = s; M.pos[it.i] = [sx, sy]; }
       vivos.sort((a, b) => b.pr - a.pr);
       const lideres = new Set(vivos.slice(0, 5).map((v) => v.i));
       const usados = [];
       for (const it of [...itens].reverse()) {
-        if (it.out) { if (it.alfa > 0.2 && it.i !== p.order[N - 2] && vivos.length <= L) rotulo(ctx, `${p.names[it.i]} · FORA`, it.sx, it.sy - rb * it.s - 14, H * 0.022, { fundo: p.acento, alfa: it.alfa }); continue; }
-        if (vivos.length <= L || lideres.has(it.i)) rotuloLivre(ctx, usados, p.names[it.i], it.sx, it.sy - rb * it.s - H * 0.022, H * 0.022);
+        if (it.out) { if (it.alfa > 0.2 && it.i !== vice && vivos.length <= L) rotulo(ctx, `${p.names[it.i]} · FORA`, it.sx, it.sy - rb * it.s - 14, H * 0.03, { fundo: p.acento, alfa: it.alfa }); continue; }
+        if (vivos.length <= L || lideres.has(it.i)) rotuloLivre(ctx, usados, p.names[it.i], it.sx, it.sy - rb * it.s - H * 0.03, H * 0.03);
       }
       // placar lateral
-      const lx = W * 0.025, ly = H * 0.2, lw = W * 0.16;
+      const lx = W * 0.01, ly = H * 0.03, lw = W * 0.18;
       ctx.fillStyle = 'rgba(10,12,14,.75)'; rr(ctx, lx, ly, lw, H * 0.055 * 6, 12); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.font = `700 ${Math.max(12, H * 0.02)}px ${FONTE}`; ctx.fillText(voltas > 1 ? `Volta ${Math.min(voltas, Math.floor(Math.max(0, vivos[0] ? vivos[0].pr : 0)) + 1)} de ${voltas}` : 'Posições', lx + 14, ly + H * 0.03);
       vivos.slice(0, 5).forEach((v, k) => {
         const yy = ly + H * 0.055 * (k + 1.5);
         ctx.fillStyle = cor(v.i, 55); ctx.beginPath(); ctx.arc(lx + 22, yy, H * 0.011, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#fff'; textoAjustado(ctx, `${k + 1}. ${p.names[v.i]}`, lw - 46, Math.max(12, H * 0.022), 700);
+        ctx.fillStyle = '#fff'; textoAjustado(ctx, `${k + 1}. ${p.names[v.i]}`, lw - 46, Math.max(12, H * 0.03), 700);
         ctx.fillText(`${k + 1}. ${p.names[v.i]}`, lx + 38, yy);
       });
     },
   };
+  return M;
 }
 
 // =====================================================================
@@ -564,12 +578,14 @@ function corrida(p, rv) {
 // =====================================================================
 function roleta(p, rv) {
   const N = p.names.length, D = p.dur, ord = p.order;
-  const L = Math.min(N, LEGIVEL.roleta);
+  const nvR = Math.min(p.nv || 1, N);
+  const L = Math.min(N, Math.max(LEGIVEL.roleta, nvR + 2));
+  const vencedores = new Set(ord.slice(N - nvR));
   const fora = new Float64Array(N).fill(Infinity);
   const nIntro = Math.max(0, N - L);
   const introFim = nIntro ? Math.min(5, D * 0.3) : 0;
   for (let k = 0; k < nIntro; k++) fora[ord[k]] = 0.4 + (introFim - 0.4) * Math.pow((k + 1) / nIntro, 0.85);
-  const S = Math.max(1, Math.min({ rapido: 1, medio: 2, longo: 3, emocao: 4 }[p.tempo] || 2, L - 1));
+  const S = Math.max(1, Math.min({ rapido: 1, medio: 2, longo: 3, emocao: 4 }[p.tempo] || 2, L - nvR));
   const ini = introFim + 0.5, durG = (D - ini) / S;
   const giros = [];
   let theta = ini * 0.6, cursor = nIntro;
@@ -591,8 +607,9 @@ function roleta(p, rv) {
     giros.push({ t0, t1, de: theta, ate: fim, alvo, final, emocao, largura });
     theta = fim;
     if (!final) { fora[alvo] = t1 + 0.1; cursor++; }
-    else vivos.forEach((i) => { if (i !== alvo) fora[i] = D; });
+    else vivos.forEach((i) => { if (!vencedores.has(i)) fora[i] = D; });
   }
+  const eventosRoleta = giros.filter((g) => g.emocao).map((g) => ({ t: g.t0 + 0.86 * (g.t1 - g.t0), tipo: 'quase' }));
   const anguloEm = (t) => {
     if (t < giros[0].t0) return t * 0.6;
     for (const g of giros) {
@@ -610,14 +627,16 @@ function roleta(p, rv) {
     }
     return giros[giros.length - 1].ate;
   };
-  return {
+  const M = { pos: {}, sons: [], eventos: eventosRoleta,
     fora, fim: D,
     desenha(ctx, W, H, t) {
-      const R = Math.min(W * 0.34, H * 0.33), cx = W / 2, cy = H * 0.2 + R * 1.14;
+      const R = Math.min(W * 0.42, H * 0.4), cx = W / 2, cy = H * 0.05 + R * 1.14;
       // pesos das fatias (encolhem ao sair)
       const pesos = []; let soma = 0;
       for (let i = 0; i < N; i++) { const w = fora[i] > t ? 1 : 1 - suave((t - fora[i]) / 0.5); if (w > 0.001) { pesos.push([i, w]); soma += w; } }
       const th = anguloEm(t);
+      const ponteiro = (((-Math.PI / 2 - th) % TAU) + TAU) % TAU;
+      let sob = -1;
       // espessura 3D
       ctx.fillStyle = '#0b0c0e'; ctx.beginPath(); ctx.ellipse(cx, cy + R * 0.06, R * 1.06, R * 1.06, 0, 0, TAU); ctx.fill();
       ctx.fillStyle = '#2b2f35'; ctx.beginPath(); ctx.arc(cx, cy, R * 1.05, 0, TAU); ctx.fill();
@@ -626,6 +645,7 @@ function roleta(p, rv) {
       for (const [i, w] of pesos) {
         const da = (w / soma) * TAU;
         const a0 = th + a, a1 = th + a + da;
+        if (ponteiro >= a && ponteiro < a + da) sob = i;
         const out = fora[i] <= t;
         const vence = t >= D && fora[i] > D;
         ctx.fillStyle = out ? '#3a3e44' : vence ? p.acento : cor(i, 46 + (i % 2) * 8);
@@ -633,13 +653,15 @@ function roleta(p, rv) {
         ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
         if (vivosN <= 40 && da > 0.05) {
           ctx.save(); ctx.translate(cx, cy); ctx.rotate(a0 + da / 2);
-          const px = textoAjustado(ctx, p.names[i], R * 0.68, Math.min(R * 0.085, R * da * 0.42));
+          M.pos[i] = [cx + Math.cos(a0 + da / 2) * R * 0.62, cy + Math.sin(a0 + da / 2) * R * 0.62];
+          const px = textoAjustado(ctx, p.names[i], R * 0.68, Math.min(R * 0.1, R * da * 0.46));
           ctx.fillStyle = out ? 'rgba(255,255,255,.3)' : '#fff'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
           ctx.fillText(p.names[i], R * 0.93, px * 0.04);
           ctx.restore();
         }
         a += da;
       }
+      if (sob !== M.ultSob) { M.ultSob = sob; M.sons.push(['tick', 0.5]); }
       const gb = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.1, cx, cy, R);
       gb.addColorStop(0, 'rgba(255,255,255,.18)'); gb.addColorStop(0.6, 'rgba(255,255,255,0)'); gb.addColorStop(1, 'rgba(0,0,0,.25)');
       ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill();
@@ -656,37 +678,54 @@ function roleta(p, rv) {
       // aviso do giro
       const g = giros.find((g) => t >= g.t0 && t < g.t1 + 1.2);
       if (g) {
-        const msg = g.final ? 'Giro final: quem o ponteiro marcar, ganha' : 'Quem o ponteiro marcar, sai';
-        rotulo(ctx, msg, cx, H * 0.145, Math.max(14, H * 0.024), { fundo: 'rgba(10,12,14,.7)' });
-        if (!g.final && t >= g.t1) rotulo(ctx, `${p.names[g.alvo]} · FORA`, cx, py - R * 0.14, Math.max(16, H * 0.032), { fundo: p.acento });
+        const msg = g.final ? (nvR > 1 ? 'Giro final: o ponteiro marca o 1º lugar' : 'Giro final: quem o ponteiro marcar, ganha') : 'Quem o ponteiro marcar, sai';
+        rotulo(ctx, msg, cx, Math.min(H * 0.97, cy + R * 1.15), Math.max(14, H * 0.03), { fundo: 'rgba(10,12,14,.7)' });
+        if (!g.final && t >= g.t1) rotulo(ctx, `${p.names[g.alvo]} · FORA`, cx, cy, Math.max(18, H * 0.05), { fundo: p.acento });
       }
     },
   };
+  return M;
 }
 
 const MOTORES = { octogono, apagao, plinko, corrida, roleta };
+const INTRO = 3; // segundos de abertura com todos os nomes
 
 // =====================================================================
-// Palco: laço de animação, fundo, revelação do ganhador e espera
+// Palco: abertura, listas laterais, revelação (1 ou vários), som
 // =====================================================================
-export function criaPalco(canvas, { aoMudarRestam, aoRevelar } = {}) {
+export function criaPalco(canvas, { aoMudarRestam, aoRevelar, som = null, listas = true } = {}) {
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, dpr = 1, motor = null, dados = null, t0 = 0, ultimoRestam = -1, revelado = false, confete = [];
-  let modoEspera = true, rodando = true;
+  let modoEspera = true, rodando = true, tAnt = -1, fotoInicial = null, nuvem = null, somUlt = {}, rufou = false;
   const ajusta = () => {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     const r = canvas.getBoundingClientRect();
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    fotoInicial = null; nuvem = null;
   };
   const ro = new ResizeObserver(ajusta); ro.observe(canvas); ajusta();
+
+  const toca = (tipo, vol = 1, intervalo = 0.05) => {
+    if (!som) return;
+    const agora = performance.now() / 1000;
+    if (somUlt[tipo] && agora - somUlt[tipo] < intervalo) return;
+    somUlt[tipo] = agora; som.toca(tipo, vol);
+  };
+
+  // Geometria: palco central e listas nas laterais (telas largas)
+  function geometria() {
+    const topo = H * 0.1;
+    const comListas = listas && W / H >= 1.3 && W >= 640;
+    const lw = comListas ? Math.round(W * 0.16) : 0;
+    return { comListas, lw, palco: [lw, topo, W - 2 * lw, H - topo - H * 0.015] };
+  }
 
   function fundo(t) {
     const g = ctx.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.75);
     g.addColorStop(0, '#22262b'); g.addColorStop(1, '#0c0d0f');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // feixes de luz suaves
-    ctx.globalAlpha = 0.06;
+    ctx.globalAlpha = 0.05;
     for (let k = 0; k < 3; k++) {
       const x = W * (0.2 + 0.3 * k) + Math.sin(t * 0.3 + k) * W * 0.05;
       const gl = ctx.createLinearGradient(x, 0, x, H); gl.addColorStop(0, '#fff'); gl.addColorStop(1, 'rgba(255,255,255,0)');
@@ -695,81 +734,215 @@ export function criaPalco(canvas, { aoMudarRestam, aoRevelar } = {}) {
     ctx.globalAlpha = 1;
   }
 
-  function revelacao(t) {
-    const u = t - (motor.fim + 0.7);
+  // ---------- Listas laterais ----------
+  function listasLaterais(G, tm) {
+    const N = dados.names.length;
+    const y0 = G.palco[1], h = G.palco[3], lw = G.lw, pad = Math.max(8, lw * 0.06);
+    const vivos = [], fora = [];
+    for (let i = 0; i < N; i++) {
+      if (tm < 0) { if (tm + INTRO > (i / N) * 0.9) vivos.push(i); }
+      else if (motor.fora[i] > tm) vivos.push(i); else fora.push(i);
+    }
+    fora.sort((a, b) => motor.fora[b] - motor.fora[a]);
+    const painel = (x, titulo, cor, lista, novo) => {
+      ctx.fillStyle = 'rgba(255,255,255,.045)'; rr(ctx, x + 6, y0, lw - 12, h, 14); ctx.fill();
+      let tp = Math.min(H * 0.032, 40);
+      ctx.font = `800 ${tp}px ${FONTE}`;
+      const lt = ctx.measureText(`${titulo} 000`).width;
+      if (lt > lw - pad * 2 - 12) tp = Math.max(11, tp * (lw - pad * 2 - 12) / lt);
+      ctx.font = `800 ${tp}px ${FONTE}`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = cor; ctx.fillText(titulo, x + pad + 6, y0 + tp * 1.1);
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.textAlign = 'right'; ctx.fillText(String(lista.length), x + lw - pad - 6, y0 + tp * 1.1);
+      const area = h - tp * 2.4, base = y0 + tp * 2.3;
+      if (!lista.length) return;
+      // tamanho e colunas que cabem
+      let melhor = null;
+      for (let c = 1; c <= 3; c++) {
+        const linhas = Math.ceil(lista.length / c);
+        let fs = Math.min(H * 0.04, area / linhas / 1.28);
+        const larg = (lw - pad * 2 - 12) / c;
+        ctx.font = `800 ${fs}px ${FONTE}`;
+        const maior = Math.max(...lista.slice(0, 60).map((i) => ctx.measureText(dados.names[i]).width));
+        if (maior > larg * 0.96) fs *= (larg * 0.96) / maior;
+        if (!melhor || fs > melhor.fs) melhor = { c, fs, larg };
+      }
+      let { c, fs, larg } = melhor;
+      let mostra = lista;
+      if (fs < 10) { fs = 10; c = 1; larg = lw - pad * 2 - 12; mostra = lista.slice(0, Math.floor(area / (fs * 1.28)) - 1); }
+      const linhas = Math.ceil(mostra.length / c);
+      ctx.font = `800 ${fs}px ${FONTE}`; ctx.textAlign = 'left';
+      mostra.forEach((i, k) => {
+        const col = Math.floor(k / linhas), lin = k % linhas;
+        const x1 = x + pad + 6 + col * larg, y1 = base + lin * fs * 1.28 + fs * 0.6;
+        let a = 1;
+        if (novo && tm >= 0) { const d = tm - motor.fora[i]; if (d < 0.6) { a = clamp(d / 0.25, 0, 1); ctx.fillStyle = `rgba(224,49,59,${0.35 * (1 - d / 0.6)})`; rr(ctx, x1 - 4, y1 - fs * 0.62, larg - 4, fs * 1.24, 6); ctx.fill(); } }
+        ctx.globalAlpha = a; ctx.fillStyle = cor;
+        ctx.fillText(dados.names[i], x1, y1);
+        ctx.globalAlpha = 1;
+      });
+      if (mostra.length < lista.length) { ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillText(`+ ${lista.length - mostra.length}`, x + pad + 6, base + mostra.length * fs * 1.28 + fs * 0.6); }
+    };
+    painel(0, 'Participando', '#ffffff', vivos, false);
+    painel(W - lw, 'Eliminados', '#ff5a64', fora, true);
+  }
+
+  // ---------- Abertura: todos os nomes, depois cada um vai para o seu lugar ----------
+  function abertura(G, T) {
+    const [px, py, pw, ph] = G.palco;
+    const N = dados.names.length;
+    if (!fotoInicial) {
+      const off = document.createElement('canvas');
+      off.width = Math.max(1, Math.round(pw * dpr)); off.height = Math.max(1, Math.round(ph * dpr));
+      const oc = off.getContext('2d'); oc.setTransform(dpr, 0, 0, dpr, 0, 0);
+      try { motor.desenha(oc, pw, ph, 0); } catch (e) { console.error(e); }
+      fotoInicial = off;
+    }
+    if (!nuvem) {
+      let best = null;
+      for (let c = 1; c <= N; c++) { const r = Math.ceil(N / c), cw = pw / c, chh = ph / r; const sz = Math.min(cw / 5, chh); if (!best || sz > best.sz) best = { c, r, cw, chh, sz }; }
+      ctx.font = `800 10px ${FONTE}`;
+      const maior = Math.max(...dados.names.map((n) => ctx.measureText(n).width)) / 10;
+      const fs = Math.min(best.chh * 0.55, (best.cw * 0.9) / maior, H * 0.09);
+      nuvem = { ...best, fs, pos: dados.names.map((_, i) => [px + (i % best.c + 0.5) * best.cw, py + (Math.floor(i / best.c) + 0.5) * best.chh]) };
+    }
+    const u = suave((T - 1.7) / 1.25);
+    if (T > 2.0) { ctx.globalAlpha = suave((T - 2.0) / 1.0); ctx.drawImage(fotoInicial, px, py, pw, ph); ctx.globalAlpha = 1; }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (let i = 0; i < N; i++) {
+      const ap = clamp((T - (i / N) * 0.9) / 0.25, 0, 1);
+      if (ap <= 0) continue;
+      const [x0, y0] = nuvem.pos[i];
+      const alvo = motor.pos[i] ? [px + motor.pos[i][0], py + motor.pos[i][1]] : [px + pw / 2, py + ph / 2];
+      const x = lerp(x0, alvo[0], u), y = lerp(y0, alvo[1], u);
+      const fs = nuvem.fs * lerp(1, 0.55, u) * (1 + 0.04 * Math.sin(T * 6 + i));
+      ctx.globalAlpha = ap * (1 - suave((T - 2.55) / 0.45));
+      ctx.font = `800 ${fs}px ${FONTE}`;
+      ctx.fillStyle = '#fff'; ctx.fillText(dados.names[i], x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function revelacao(T) {
+    const N = dados.names.length, nv = Math.min(dados.nv || 1, N);
+    const u = T - (INTRO + motor.fim + 0.7);
     if (u < 0) return;
+    const vencedores = dados.order.slice(N - nv).reverse(); // 1º, 2º, ...
     if (!revelado) {
       revelado = true;
       const rv = mulberry(dados.seed + ':confete');
-      confete = Array.from({ length: 160 }, () => ({ x: rv() * W, y: -rv() * H * 0.5, vy: 120 + rv() * 220, vx: (rv() - 0.5) * 80, r: rv() * TAU, vr: (rv() - 0.5) * 8, c: rv() < 0.35 ? dados.acento : rv() < 0.5 ? '#ffd166' : '#ffffff', s: 6 + rv() * 8 }));
-      aoRevelar && aoRevelar(dados.order[dados.names.length - 1]);
+      confete = Array.from({ length: 180 }, () => ({ x: rv() * W, y: -rv() * H * 0.5, vy: 120 + rv() * 220, vx: (rv() - 0.5) * 80, r: rv() * TAU, vr: (rv() - 0.5) * 8, c: rv() < 0.35 ? dados.acento : rv() < 0.5 ? '#ffd166' : '#ffffff', s: 7 + rv() * 9 }));
+      toca('fanfarra', 1, 1); toca('aplausos', 0.8, 1);
+      aoRevelar && aoRevelar(vencedores);
     }
     const a = suave(u / 0.6);
-    ctx.fillStyle = `rgba(8,9,11,${0.72 * a})`; ctx.fillRect(0, 0, W, H);
-    const nome = dados.names[dados.order[dados.names.length - 1]];
-    ctx.globalAlpha = a;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    ctx.font = `700 ${Math.max(16, H * 0.035)}px ${FONTE}`;
-    ctx.fillText(dados.rotuloGanhador || 'GANHOU', W / 2, H * 0.36);
-    const esc = 0.85 + 0.15 * saiCubica(u / 0.5);
-    ctx.save(); ctx.translate(W / 2, H * 0.5); ctx.scale(esc, esc);
-    const px = textoAjustado(ctx, nome, W * 0.88, Math.min(H * 0.16, W * 0.12), 900);
-    ctx.lineWidth = px * 0.08; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText(nome, 0, 0);
-    ctx.fillStyle = '#fff'; ctx.fillText(nome, 0, 0);
-    ctx.restore();
-    if (dados.premio) {
-      ctx.fillStyle = dados.acento;
-      const pp = textoAjustado(ctx, dados.premio, W * 0.8, Math.max(18, H * 0.045), 800);
-      ctx.fillText(dados.premio, W / 2, H * 0.5 + Math.min(H * 0.16, W * 0.12) * 0.75 + pp);
+    ctx.fillStyle = `rgba(8,9,11,${0.78 * a})`; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const titulo = dados.rotuloGanhador || (nv > 1 ? 'VENCEDORES' : 'GANHOU');
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = `800 ${Math.max(18, H * 0.045)}px ${FONTE}`;
+    if (nv === 1) {
+      ctx.fillText(titulo, W / 2, H * 0.3);
+      const esc = 0.85 + 0.15 * saiCubica(u / 0.5);
+      ctx.save(); ctx.translate(W / 2, H * 0.5); ctx.scale(esc, esc);
+      const nome = dados.names[vencedores[0]];
+      const px = textoAjustado(ctx, nome, W * 0.92, Math.min(H * 0.24, W * 0.16), 900);
+      ctx.lineWidth = px * 0.08; ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.strokeText(nome, 0, 0);
+      ctx.fillStyle = '#fff'; ctx.fillText(nome, 0, 0);
+      ctx.restore();
+      if (dados.premio) { ctx.fillStyle = dados.acento; const pp = textoAjustado(ctx, dados.premio, W * 0.85, Math.max(20, H * 0.06), 800); ctx.fillText(dados.premio, W / 2, H * 0.5 + Math.min(H * 0.24, W * 0.16) * 0.7 + pp); }
+    } else {
+      ctx.fillText(`${titulo}${dados.premio ? ` · ${dados.premio}` : ''}`, W / 2, H * 0.12);
+      const area = H * 0.76, fs = Math.min(H * 0.13, (area / nv) * 0.72);
+      vencedores.forEach((id, k) => {
+        const ap = clamp((u - k * 0.25) / 0.4, 0, 1);
+        ctx.globalAlpha = a * ap;
+        const y = H * 0.2 + (k + 0.5) * (area / nv);
+        ctx.fillStyle = k === 0 ? '#ffd166' : 'rgba(255,255,255,.7)';
+        ctx.font = `900 ${fs * 0.75}px ${FONTE}`; ctx.textAlign = 'right'; ctx.fillText(`${k + 1}º`, W * 0.3, y);
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; textoAjustado(ctx, dados.names[id], W * 0.6, fs, 900); ctx.fillText(dados.names[id], W * 0.33, y);
+      });
     }
     ctx.globalAlpha = 1;
     const dt = 1 / 60;
     for (const c of confete) {
       c.y += c.vy * dt; c.x += c.vx * dt; c.r += c.vr * dt;
-      if (c.y > H + 20) { c.y = -20; }
+      if (c.y > H + 20) c.y = -20;
       ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.r); ctx.fillStyle = c.c; ctx.fillRect(-c.s / 2, -c.s / 4, c.s, c.s / 2); ctx.restore();
     }
   }
 
+  function seloTeste() {
+    ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.25);
+    ctx.font = `900 ${Math.min(W * 0.2, H * 0.3)}px ${FONTE}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillText('TESTE', 0, 0);
+    ctx.restore();
+  }
+
   function espera(t) {
-    // octógono girando devagar, como vinheta de espera
     const cx = W / 2, cy = H * 0.62, R = Math.min(W, H) * 0.22;
     ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 2;
     for (let k = 0; k < 4; k++) {
-      const rr2 = R * (1 + k * 0.35), rot = t * 0.15 * (k % 2 ? -1 : 1);
+      const r2 = R * (1 + k * 0.35), rot = t * 0.15 * (k % 2 ? -1 : 1);
       ctx.beginPath();
-      for (let j = 0; j <= 8; j++) { const a = rot + j * TAU / 8 + Math.PI / 8; const x = cx + Math.cos(a) * rr2, y = cy + Math.sin(a) * rr2 * 0.45; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      for (let j = 0; j <= 8; j++) { const a = rot + j * TAU / 8 + Math.PI / 8; const x = cx + Math.cos(a) * r2, y = cy + Math.sin(a) * r2 * 0.45; j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke();
     }
+  }
+
+  function sons(T) {
+    const pulo = tAnt < 0 || T - tAnt > 0.5 || T < tAnt;
+    const tm = T - INTRO, tmAnt = tAnt - INTRO;
+    if (!pulo) {
+      if (tAnt < 0.05 && T >= 0.05) toca('aparece', 0.8, 1);
+      if (tAnt < 1.7 && T >= 1.7) toca('voa', 0.9, 1);
+      let saiu = 0;
+      for (let i = 0; i < motor.fora.length; i++) if (motor.fora[i] > tmAnt && motor.fora[i] <= tm) saiu++;
+      if (saiu) toca('sai', saiu > 3 ? 0.5 : 0.9, saiu > 3 ? 0.12 : 0.07);
+      for (const e of motor.eventos || []) if (e.t > tmAnt && e.t <= tm) toca(e.tipo, 1, 0.3);
+      for (const [tipo, v] of motor.sons) toca(tipo, v, tipo === 'tick' ? 0.035 : 0.06);
+      const rev = motor.fim + 0.7;
+      if (!rufou && motor.fim >= 8 && tm >= rev - 2.6 && tm < rev) { rufou = true; toca('rufar', 0.9, 3); }
+    }
+    motor.sons.length = 0;
+    tAnt = T;
   }
 
   function quadro() {
     if (!rodando) return;
     requestAnimationFrame(quadro);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const agora = performance.now();
-    const t = (agora - t0) / 1000;
-    fundo(t);
-    if (modoEspera || !motor) { espera(t); return; }
-    try { motor.desenha(ctx, W, H, Math.min(t, motor.fim + 0.6)); }
-    catch (e) { console.error(e); }
-    let n = 0; for (let i = 0; i < motor.fora.length; i++) if (motor.fora[i] > t) n++;
+    const T = (performance.now() - t0) / 1000;
+    fundo(T);
+    if (modoEspera || !motor) { espera(T); return; }
+    const G = geometria();
+    const tm = T - INTRO;
+    if (dados.teste) seloTeste();
+    if (tm < 0) abertura(G, T);
+    else {
+      ctx.save(); ctx.translate(G.palco[0], G.palco[1]);
+      ctx.beginPath(); ctx.rect(-G.lw, -G.palco[1], W, H); ctx.clip();
+      try { motor.desenha(ctx, G.palco[2], G.palco[3], Math.min(tm, motor.fim + 0.6)); } catch (e) { console.error(e); }
+      ctx.restore();
+    }
+    if (G.comListas) listasLaterais(G, tm);
+    let n = 0; for (let i = 0; i < motor.fora.length; i++) if (motor.fora[i] > Math.max(tm, 0)) n++;
     if (n !== ultimoRestam) { ultimoRestam = n; aoMudarRestam && aoMudarRestam(n, dados.names.length); }
-    revelacao(t);
+    sons(T);
+    revelacao(T);
   }
   requestAnimationFrame(quadro);
 
   return {
     mostra(d, decorridoMs = 0) {
-      dados = { acento: '#e0313b', ...d };
-      const rv = mulberry(dados.seed + ':visual');
+      dados = { acento: '#e0313b', nv: 1, ...d };
+      const rv = mulberry(dados.seed + ':visual' + (dados.rodada || ''));
       motor = MOTORES[dados.modelo](dados, rv);
       t0 = performance.now() - decorridoMs;
-      revelado = false; confete = []; ultimoRestam = -1; modoEspera = false;
+      revelado = false; confete = []; ultimoRestam = -1; modoEspera = false; tAnt = -1; fotoInicial = null; nuvem = null; rufou = false;
     },
     espera() { modoEspera = true; motor = null; dados = null; t0 = performance.now(); },
-    duracaoTotal() { return motor ? motor.fim + 0.7 : 0; },
+    duracaoTotal() { return motor ? INTRO + motor.fim + 0.7 : 0; },
+    defineSom(s) { som = s; },
     destroi() { rodando = false; ro.disconnect(); },
   };
 }
+export const DURACAO_ABERTURA = INTRO;
