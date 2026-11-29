@@ -37,34 +37,46 @@
     <ol>
       <li>Antes de sortear, a lista é <b>congelada</b>: cada pessoa recebe um id e a lista inteira vira uma impressão digital SHA-256. Se alguém mudar uma letra, a impressão muda.</li>
       <li>No clique, o sistema gera uma <b>semente</b> aleatória de 128 bits e registra data e hora.</li>
-      <li>Os ids de quem concorre são postos em ordem alfabética e embaralhados (Fisher-Yates). Cada número do embaralhamento vem de SHA-256("semente|impressão|chave|k"), com amostragem por rejeição para não ter viés.</li>
-      <li>O último da ordem é o ganhador. A animação no telão só encena essa ordem.</li>
+      <li>Os ids de quem concorre são postos em ordem alfabética e sorteados um a um, do 1º lugar para trás. Cada número vem de SHA-256("semente|impressão|chave|k"), com amostragem por rejeição para não ter viés.</li>
+      <li>Com peso por categoria (ex.: Signature 2x), cada pessoa vale o peso da sua categoria nesse sorteio. Sem peso, todos valem 1.</li>
+      <li>Com vários vencedores, os primeiros sorteados são o 1º, o 2º, o 3º lugar… A animação no telão só encena esse resultado.</li>
       <li>Se o ganhador estiver ausente, uma nova tentativa usa nova semente e tira o ausente da lista daquele sorteio. Tudo fica registrado.</li>
     </ol>
   </div>
 </div></main>
 <footer class="pp-footer gutter"><div class="wrap"><span>Pamplona Filmes · Fortaleza/CE</span><span>Nada deste arquivo sai do seu aparelho.</span></div></footer>
 <script type="module">
-import { hashLista, ordemDoSorteio, aplicaFiltro } from './js/core.js';
+import { hashLista, ordemDoSorteio, ordemPonderada, pesoDe, aplicaFiltro } from './js/core.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 document.getElementById('arq').addEventListener('change', async (e) => {
   const f = e.target.files[0]; if (!f) return;
   const out = document.getElementById('saida');
   try {
     const a = JSON.parse(await f.text());
-    if (a.formato !== 'pamplona-sorteio-auditoria-v1') throw new Error('Este não é um arquivo de auditoria do sorteador.');
+    if (!/^pamplona-sorteio-auditoria-v[12]$/.test(a.formato)) throw new Error('Este não é um arquivo de auditoria do sorteador.');
     const parts = a.lista.participantes;
     const h = hashLista(parts);
     const hashOk = h === a.lista.hash;
     const nome = Object.fromEntries(parts.map((p) => [p.id, p.nome]));
     let linhas = '', tudoOk = hashOk;
     for (const s of a.sorteios) for (const r of s.tentativas) {
-      const eleg = aplicaFiltro(parts, s.filtro, r.excluidos).map((p) => p.id);
-      const ordem = ordemDoSorteio(eleg, r.semente, a.lista.hash, r.chave);
-      const g = ordem[ordem.length - 1];
-      const ok = g === r.ganhador && eleg.length === r.elegiveis;
+      const filtro = r.filtroCfg || s.filtro;
+      const eleg = aplicaFiltro(parts, filtro, r.excluidos || []);
+      let refeito, registrado;
+      if (r.algoritmo === 'v2') {
+        const ordem = ordemPonderada(eleg.map((p) => ({ id: p.id, peso: pesoDe(p, r.pesos) })), r.semente, a.lista.hash, r.chave);
+        refeito = ordem.slice(ordem.length - (r.vencedores || 1)).reverse();
+        registrado = r.ganhadores;
+      } else {
+        const ordem = ordemDoSorteio(eleg.map((p) => p.id), r.semente, a.lista.hash, r.chave);
+        refeito = [ordem[ordem.length - 1]];
+        registrado = r.ganhadores || [r.ganhador];
+      }
+      const ok = JSON.stringify(refeito) === JSON.stringify(registrado) && eleg.length === r.elegiveis;
       tudoOk = tudoOk && ok;
-      linhas += `<tr><td>${s.numero}. ${esc(s.premio)}</td><td>${r.tentativa}</td><td>${eleg.length}</td><td class="hash">${esc(r.semente)}</td><td>${esc(nome[g])}</td><td>${esc(nome[r.ganhador])}</td><td class="${ok ? 'ok' : 'erro'}">${ok ? 'Confere' : 'NÃO confere'}</td></tr>`;
+      const lista = (ids) => ids.map((id, k) => `${ids.length > 1 ? `${k + 1}º ` : ''}${esc(nome[id])}`).join('<br>');
+      const peso = r.pesos ? Object.entries(r.pesos.valores || {}).filter(([, w]) => w > 1).map(([v, w]) => `${esc(v)} ${w}x`).join(', ') : '';
+      linhas += `<tr><td>${s.numero}. ${esc(s.premio)}</td><td>${r.tentativa}${r.tipo === 'substituto' ? ' (substituto)' : ''}</td><td>${eleg.length}${peso ? `<br><small>${peso}</small>` : ''}</td><td class="hash">${esc(r.semente)}</td><td>${lista(refeito)}</td><td>${lista(registrado)}</td><td class="${ok ? 'ok' : 'erro'}">${ok ? 'Confere' : 'NÃO confere'}</td></tr>`;
     }
     out.innerHTML = `<div class="caixa"><h2 style="font-size:24px">${esc(a.evento || 'Sorteio')}</h2>
       <p class="${tudoOk ? 'ok' : 'erro'}" style="font-size:18px">${tudoOk ? 'Tudo confere: os ganhadores saem exatamente das sementes registradas.' : 'Atenção: algo não confere. Veja abaixo.'}</p>
