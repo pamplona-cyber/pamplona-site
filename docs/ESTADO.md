@@ -1,36 +1,36 @@
-# ESTADO — pamplona.ia.br — 28/11/2026
+# ESTADO — pamplona.ia.br — 29/11/2026
 
 ## ✅ Feito
-- Repositório `pamplona-cyber/pamplona-site` criado do zero, com design system comum (`public/assets/pamplona.css`), cabeçalho/rodapé e link "voltar para pamplona.ia.br".
-- Central `/` (V1): cards de Ferramentas (Sorteador, Octógono 3D apontando para o GitHub Pages atual, Estúdio Sala 3D "em breve") e Projetos (Estúdio Sala, Cornerman Signature Seminar, Acesso MMA, Money Moicano MMA, tiagopamplona.com). Textos provisórios, a revisar.
-- Sorteador `/sorteio/` V1:
-  - Evento com nome, cor de destaque e logo.
-  - Importa várias planilhas (Excel/CSV) ou nomes colados; detecta colunas extras e libera o filtro "Quem participa" (Todos, por tipo de ingresso, grupo do tipo, idade, cidade etc.).
-  - Duplicatas: mesmo nº de ingresso já sai com um só; mesmo nome/e-mail/telefone aparece para decidir.
-  - Lista congelada com impressão digital SHA-256; semente de 128 bits por sorteio; ordem por Fisher-Yates com SHA-256; ausente gera nova tentativa registrada.
-  - 5 modelos: Octógono, Apagão, Plinko, Corrida de bolinhas, Roleta. Tempos: Rápido 10s, Médio 25s, Longo 40s, Longo com emoção 1min (com reviravoltas). Escolha inteligente de modelo e tempo.
-  - Começa com todos os nomes e elimina até ficar legível nos primeiros ~5s.
-  - Telão no mesmo computador (BroadcastChannel, funciona offline) e em outro aparelho (código de 6 letras, Worker + Durable Object).
-  - Relatório imprimível, arquivo de auditoria (.json) e página `/sorteio/verificar`.
-  - Offline depois da primeira visita (service worker).
-- Testado no navegador (Playwright): fluxo completo, celular 375px sem rolagem lateral, verificação "Tudo confere".
+- Central `/` (V1) e Sorteador `/sorteio/` publicados em https://pamplona-site.tiagocpamplona.workers.dev (Cloudflare Worker, deploy automático a cada push na branch `claude/pamplona-filmes-architecture-7k0mg6`).
+- **Sorteador usado no Seminário João Miyao (29/11)**: 3 sorteios, 1 ausente com novo sorteio. Arquivo de auditoria conferido: tudo confere. Problema visto: lista colada do PDF com numeração ("34. Yumi") → corrigido na V2.
+- **Sorteador V2** (29/11):
+  - Importa Excel, CSV, **PDF** (pdf.js, local) e **foto/print** (OCR Tesseract.js, baixado do jsDelivr na hora); nomes colados aceitam "Nome; Categoria".
+  - Tira numeração do começo ("1.", "2)", "3 -"), marca nomes cortados ("..."), **tela de revisão** editável (nome, categoria, tirar/adicionar pessoa).
+  - Nome no telão **"T. Pamplona"**; se repetir no mesmo sorteio, usa o primeiro nome inteiro.
+  - Telão: **abertura de 3s** com todos os nomes indo para as bolas/fatias; listas **Participando** (branco, esquerda) e **Eliminados** (vermelho, direita); tudo maior.
+  - **Vários vencedores**: "Juntos, num pódio" ou "Um por vez"; ausente → substituto.
+  - **Pesos por categoria** (1x a 10x) com a chance de cada pessoa na tela.
+  - **Botão Testar** (selo TESTE no telão, não entra no relatório).
+  - **Som** gerado no navegador (tic, batidas, saída, quase, rufar, fanfarra, aplausos) com "Ativar som" e volume no telão.
+  - Auditoria v2 (algoritmo ponderado) e verificador que aceita v1 e v2.
+- Testes (Playwright, local): fluxo completo V2, PDF real do Sympla (39 pessoas, 3 nomes cortados detectados), verificação v2 e do arquivo real de 29/11 "Tudo confere", celular 375px sem rolagem lateral, som sem erros nos 5 modelos.
 
 ## 🔗 Links publicados
-- https://pamplona-site.tiagocpamplona.workers.dev (publicado pela Cloudflare a partir do GitHub; testado em 28/11: páginas, telão local e remoto, verificação).
-- pamplona.ia.br: aguardando troca de nameservers no Registro.br.
+- https://pamplona-site.tiagocpamplona.workers.dev (central)
+- https://pamplona-site.tiagocpamplona.workers.dev/sorteio/ (sorteador)
+- pamplona.ia.br: aguardando Add a domain na Cloudflare + troca de nameservers no Registro.br.
 
 ## ⏭️ Próximos passos
-1. Tiago adiciona pamplona.ia.br na Cloudflare, troca os nameservers no Registro.br e liga o Custom domain no Worker.
-2. Ensaio com a planilha real do Sympla (Excel) e o telão do evento.
-3. V2 do sorteador: som/vinheta, temas por evento, histórico de vários eventos, QR code para o telão.
-4. Central: rodadas 2 a 5 da descoberta (conteúdo, visual, links reais dos projetos).
+1. Ensaio do Tiago com a V2 (som no telão real, pesos, pódio).
+2. Domínio pamplona.ia.br (painel de publicação, passos 7 a 11).
+3. V3 do sorteador: QR code para conectar o telão, temas por evento, histórico de eventos. (Sem vinheta da Pamplona.)
+4. Central: rodadas 2 a 5 da descoberta (conteúdo, visual, links reais).
 5. Migrar o Octógono 3D para `/octogono3d`.
 
 ## ⚠️ Pendências e decisões do Tiago
-- Domínio: trocar os nameservers no Registro.br para os da Cloudflare (DNSSEC desligado antes).
+- Nameservers no Registro.br.
 - Textos e links dos cards da central (Acesso MMA, Money Moicano MMA sem link).
-- Certificado A1 (.pfx) da Pamplona Filmes está no Google Drive: avaliar retirar ou restringir.
+- Certificado A1 (.pfx) no Google Drive: avaliar retirar ou restringir.
 
 ## 🖥️ Tarefas para o Executor local
-- Antes do evento: abrir `pamplona.ia.br/sorteio/` uma vez com internet no notebook do telão (fica disponível offline).
-- No evento: notebook no HDMI › "Abrir telão nesta máquina" › arrastar janela para o telão › Tela cheia.
+- Antes de cada evento: abrir /sorteio/ uma vez com internet no notebook do telão; exportar a lista do Sympla em Excel (com tipo de ingresso).
