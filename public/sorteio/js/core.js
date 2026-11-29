@@ -108,6 +108,50 @@ export function ordemDoSorteio(idsElegiveis, semente, hashL, chave) {
   return a; // a[a.length-1] = ganhador
 }
 
+
+// ---------- V2: sorteio ponderado e vários vencedores ----------
+// pesos = { col: "Tipo de ingresso", valores: { "Signature": 2 } } (inteiros 1..10; padrão 1)
+export function pesoDe(entrada, pesos) {
+  if (!pesos || !pesos.col) return 1;
+  const w = parseInt(pesos.valores?.[String(entrada.attrs?.[pesos.col] ?? '')], 10);
+  return Number.isFinite(w) && w >= 1 ? Math.min(w, 10) : 1;
+}
+// Amostragem sequencial sem reposição, do 1º lugar para trás:
+// a cada passo escolhe um número em [0, soma dos pesos restantes) e anda na lista
+// (ids em ordem alfabética). O 1º escolhido é o 1º lugar. Devolve a ordem de
+// eliminação: o último elemento é o 1º lugar, o penúltimo o 2º, e assim por diante.
+export function ordemPonderada(itens, semente, hashL, chave) {
+  const resto = [...itens].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const f = new Fluxo(semente, hashL, chave);
+  let total = resto.reduce((s, x) => s + x.peso, 0);
+  const escolhidos = [];
+  while (resto.length) {
+    let r = f.int(total), k = 0;
+    while (r >= resto[k].peso) { r -= resto[k].peso; k++; }
+    total -= resto[k].peso;
+    escolhidos.push(resto.splice(k, 1)[0].id);
+  }
+  return escolhidos.reverse();
+}
+
+// Remove numeração no começo ("1.", "2)", "3 -", "04:") e espaços extras
+export function limpaNome(s) {
+  return String(s ?? '').replace(/^\s*(n[ºo°]\s*)?\d{1,4}\s*[.)\-–:º°]+\s*/i, '').replace(/\s+/g, ' ').trim();
+}
+export const nomeCortado = (s) => /(\.\.\.|…)\s*$/.test(String(s || '').trim()) || /(\.\.\.|…)/.test(String(s || ''));
+
+// "Tiago Pamplona" -> "T. Pamplona"; "Antônio Mendonça de Barros Filho" -> "A. Barros Filho"
+export function nomeTelao(completo) {
+  const limpo = limpaNome(completo).replace(/(\.\.\.|…)/g, '').trim();
+  const cap = (w) => w.charAt(0).toLocaleUpperCase('pt-BR') + w.slice(1).toLocaleLowerCase('pt-BR');
+  const partes = limpo.split(' ').filter((w) => w && !/^(da|de|do|das|dos|e|d')$/i.test(w));
+  if (!partes.length) return '';
+  if (partes.length === 1) return cap(partes[0]);
+  let ult = cap(partes[partes.length - 1]);
+  if (/^(filho|junior|júnior|neto|jr\.?|sobrinho|segundo|terceiro)$/i.test(ult) && partes.length > 2) ult = `${cap(partes[partes.length - 2])} ${ult}`;
+  return `${partes[0].charAt(0).toLocaleUpperCase('pt-BR')}. ${ult}`;
+}
+
 // ---------- Filtros "Quem participa" ----------
 // filtro = { todos: true } ou { todos:false, cat: { coluna: [valores] }, idade: {min, max} }
 export function aplicaFiltro(entradas, filtro, excluir = []) {
