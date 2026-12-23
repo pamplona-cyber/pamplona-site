@@ -1,4 +1,4 @@
-# ESTADO — pamplona.ia.br — 29/11/2026
+# ESTADO — pamplona.ia.br — 22/12/2026
 
 ## ✅ Feito
 - Central `/` (V1) e Sorteador `/sorteio/` publicados em https://pamplona-site.tiagocpamplona.workers.dev (Cloudflare Worker, deploy automático a cada push na branch `claude/pamplona-filmes-architecture-7k0mg6`).
@@ -15,6 +15,12 @@
   - Auditoria v2 (algoritmo ponderado) e verificador que aceita v1 e v2.
 - Testes (Playwright, local): fluxo completo V2, PDF real do Sympla (39 pessoas, 3 nomes cortados detectados), verificação v2 e do arquivo real de 29/11 "Tudo confere", celular 375px sem rolagem lateral, som sem erros nos 5 modelos.
 
+- **PAMPLONACUT em `/pamplonacut/`** (22/12): cópia do artefato do Claude (467836b4…, versão 1797378189-85ab) com o **modo novo projeto**:
+  - Tela Projetos: abrir pasta de vídeos, escolher vídeos ou abrir um `.json`. Cada vídeo vira uma take; miniaturas geradas no navegador; vídeo horizontal abre em 16:9 (YOUTUBE).
+  - Os vídeos nunca sobem: o projeto e as edições ficam no localStorage (`pcutP:<id>`, `pcut2:<id>`); **Exportar** baixa `<nome>.pamplonacut.json`. Ao recarregar, o app pede a pasta de novo e liga os arquivos pelo nome.
+  - Sem stems (voz/reverb/ambiência) nem recorte da pessoa: o áudio vem do próprio vídeo (até 600 MB por arquivo).
+  - A Golbox não foi publicada (material do cliente). Se `projetos/golbox/` existir ao lado do index.html (como no artefato), ela abre como antes, e só ela usa o banco do claude.ai.
+
 ## 🔗 Links publicados
 - https://pamplona-site.tiagocpamplona.workers.dev (central)
 - https://pamplona-site.tiagocpamplona.workers.dev/sorteio/ (sorteador)
@@ -26,6 +32,8 @@
 3. V3 do sorteador: QR code para conectar o telão, temas por evento, histórico de eventos. (Sem vinheta da Pamplona.)
 4. Central: rodadas 2 a 5 da descoberta (conteúdo, visual, links reais).
 5. Migrar o Octógono 3D para `/octogono3d`.
+6. PAMPLONACUT: cortar uma take em duas (hoje é uma take por arquivo), importar trilha/SFX, levar o modo novo projeto de volta ao artefato.
+7. Narração (artefato Crew Fight Narração) em `/narracao`.
 
 ## ⚠️ Pendências e decisões do Tiago
 - Nameservers no Registro.br.

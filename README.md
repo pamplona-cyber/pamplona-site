@@ -5,6 +5,7 @@ Site da Pamplona Filmes e os webapps publicados em `pamplona.ia.br/<app>`.
 | Caminho | O que é |
 |---|---|
 | `/` | Central de projetos e ferramentas |
+| `/pamplonacut/` | Editor de linha do tempo (NLE) que abre uma pasta de vídeos do computador |
 | `/sorteio/` | Sorteador auditável com telão (controle) |
 | `/sorteio/telao` | Tela limpa para o telão (abre por HDMI ou por código) |
 | `/sorteio/verificar` | Refaz um sorteio a partir do arquivo de auditoria |
@@ -15,6 +16,7 @@ Site da Pamplona Filmes e os webapps publicados em `pamplona.ia.br/<app>`.
 ```
 public/            arquivos estáticos (o que vai para o ar)
   assets/          design system comum (cores, fontes, cabeçalho, rodapé)
+  pamplonacut/     editor de vídeo (um index.html; os vídeos nunca sobem, ficam no computador)
   sorteio/         sorteador
     js/core.js     sorteio auditável (SHA-256, semente, Fisher-Yates, filtros)
     js/importar.js leitura de planilhas (CSV, Excel) e detecção de duplicatas
@@ -35,6 +37,10 @@ npx wrangler dev
 ```
 
 Abra http://127.0.0.1:8787/sorteio/. Para ver um modelo com nomes fictícios: `/sorteio/telao?demo=octogono&n=40&tempo=medio` (modelos: `octogono`, `apagao`, `plinko`, `corrida`, `roleta`; tempos: `rapido`, `medio`, `longo`, `emocao`).
+
+## Nova ferramenta
+
+Cada ferramenta é uma pasta em `public/<nome>/` com o seu `index.html`, mais um card em `public/index.html`. Um artefato do Claude vira ferramenta copiando o `index.html` dele para essa pasta; se usar `window.claude` (banco, comentários), precisa de alternativa fora do claude.ai (localStorage, arquivo .json ou o Worker).
 
 ## Publicação
 
