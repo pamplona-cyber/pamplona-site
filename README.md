@@ -6,7 +6,7 @@ Site da Pamplona Filmes e os webapps publicados em `pamplona.ia.br/<app>`.
 |---|---|
 | `/` | Central de projetos e ferramentas |
 | `/pamplonacut/` | Editor de linha do tempo (NLE) que abre uma pasta de vídeos do computador |
-| `/tabletkid-controller/` | Tablekids Controller, demonstração com dados de exemplo (gerado por `publicar-web.sh` do repositório privado `tablekids-controller`; não editar aqui) |
+| `/tabletkid-controller/` | Tablekids Controller: painel da família, com entrada por código (servidor em `src/ponte.js`); demonstração em `demo/` (gerado por `publicar-web.sh` do repositório privado `tablekids-controller`; não editar aqui) |
 | `/sorteio/` | Sorteador auditável com telão (controle) |
 | `/sorteio/telao` | Tela limpa para o telão (abre por HDMI ou por código) |
 | `/sorteio/verificar` | Refaz um sorteio a partir do arquivo de auditoria |

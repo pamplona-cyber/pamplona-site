@@ -1,0 +1,23 @@
+[
+  {
+    "id": "orbita",
+    "nome": "Órbita de Papel",
+    "versao": "1.0",
+    "icone": "planeta",
+    "descricao": "Escolha o planeta que combina com a pista."
+  },
+  {
+    "id": "bosque",
+    "nome": "Trilha do Bosque",
+    "versao": "0.8",
+    "icone": "folha",
+    "descricao": "Descubra o caminho pelo bosque."
+  },
+  {
+    "id": "pecas",
+    "nome": "Monte a Ponte",
+    "versao": "1.2",
+    "icone": "quebra-cabeca",
+    "descricao": "Encontre a peça que completa a ponte."
+  }
+]

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "jogos",
+    "nome": "Jogos",
+    "icone": "jogos",
+    "categoria": "Brincar",
+    "tamanhoMb": 95,
+    "visivel": true,
+    "falhaSimulada": false
+  },
+  {
+    "id": "desenhar",
+    "nome": "Desenhar",
+    "icone": "lapis",
+    "categoria": "Criar",
+    "tamanhoMb": 28,
+    "visivel": true,
+    "falhaSimulada": false
+  },
+  {
+    "id": "historias",
+    "nome": "Histórias",
+    "icone": "livro",
+    "categoria": "Ler",
+    "tamanhoMb": 72,
+    "visivel": true,
+    "falhaSimulada": false
+  },
+  {
+    "id": "cores",
+    "nome": "Cores",
+    "icone": "paleta",
+    "categoria": "Criar",
+    "tamanhoMb": 32,
+    "visivel": true,
+    "falhaSimulada": false
+  },
+  {
+    "id": "montar",
+    "nome": "Montar",
+    "icone": "caixa",
+    "categoria": "Brincar",
+    "tamanhoMb": 46,
+    "visivel": true,
+    "falhaSimulada": false
+  },
+  {
+    "id": "explorar",
+    "nome": "Explorar",
+    "icone": "busca",
+    "categoria": "Descobrir",
+    "tamanhoMb": 41,
+    "visivel": true,
+    "falhaSimulada": false
+  },
+  {
+    "id": "folhas",
+    "nome": "Folhas",
+    "icone": "folha",
+    "categoria": "Descobrir",
+    "tamanhoMb": 18,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "sons",
+    "nome": "Sons",
+    "icone": "musica",
+    "categoria": "Criar",
+    "tamanhoMb": 12,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "ondas",
+    "nome": "Ondas",
+    "icone": "mar",
+    "categoria": "Brincar",
+    "tamanhoMb": 25,
+    "visivel": false,
+    "falhaSimulada": true
+  },
+  {
+    "id": "espaco",
+    "nome": "Planetas",
+    "icone": "planeta",
+    "categoria": "Descobrir",
+    "tamanhoMb": 64,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "robo",
+    "nome": "Robôs",
+    "icone": "robo",
+    "categoria": "Brincar",
+    "tamanhoMb": 35,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "trilhas",
+    "nome": "Trilhas",
+    "icone": "montanha",
+    "categoria": "Descobrir",
+    "tamanhoMb": 26,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "formas",
+    "nome": "Quebra-cabeça",
+    "icone": "quebra-cabeca",
+    "categoria": "Brincar",
+    "tamanhoMb": 44,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "fotografias",
+    "nome": "Fotos",
+    "icone": "camera",
+    "categoria": "Criar",
+    "tamanhoMb": 19,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "estrelas",
+    "nome": "Estrelas",
+    "icone": "estrela",
+    "categoria": "Descobrir",
+    "tamanhoMb": 37,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "pipa",
+    "nome": "Pipa",
+    "icone": "aviao",
+    "categoria": "Brincar",
+    "tamanhoMb": 16,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "bola",
+    "nome": "Bola",
+    "icone": "bola",
+    "categoria": "Brincar",
+    "tamanhoMb": 18,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "laboratorio",
+    "nome": "Pequeno laboratório de misturas e descobertas",
+    "icone": "lab",
+    "categoria": "Descobrir",
+    "tamanhoMb": 75,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "voo",
+    "nome": "Voo de papel",
+    "icone": "aviao",
+    "categoria": "Criar",
+    "tamanhoMb": 27,
+    "visivel": false,
+    "falhaSimulada": false
+  },
+  {
+    "id": "livros",
+    "nome": "Meus livros",
+    "icone": "livro",
+    "categoria": "Ler",
+    "tamanhoMb": 39,
+    "visivel": false,
+    "falhaSimulada": false
+  }
+]

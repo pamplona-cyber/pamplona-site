@@ -1,0 +1,54 @@
+{
+  "nome": "Leo",
+  "temaId": "expedicao-lunar",
+  "temaOrigem": "expedicao-lunar",
+  "tema": {
+    "id": "expedicao-lunar",
+    "nome": "Expedição lunar",
+    "cores": {
+      "fundo": "#E2DEF3",
+      "cartao": "#FBF6F0",
+      "texto": "#28213E",
+      "destaque": "#5E507C"
+    },
+    "fundo": {
+      "deitado": "fundo-deitado.svg",
+      "emPe": "fundo-em-pe.svg"
+    },
+    "personagem": "personagem.svg",
+    "icones": {
+      "tamanho": "grande",
+      "formato": "quadrado",
+      "mostrarNome": true
+    },
+    "som": false
+  },
+  "rotuloPersonagem": "Robô",
+  "senha": "1234",
+  "temasProntos": [
+    {
+      "id": "expedicao-lunar",
+      "nome": "Expedição lunar",
+      "rotuloPersonagem": "Robô",
+      "corFundo": "#E2DEF3"
+    },
+    {
+      "id": "bosque-tranquilo",
+      "nome": "Bosque tranquilo",
+      "rotuloPersonagem": "Coelho",
+      "corFundo": "#EDF2DF"
+    },
+    {
+      "id": "mar-de-papel",
+      "nome": "Mar de papel",
+      "rotuloPersonagem": "Barco",
+      "corFundo": "#E5F1F5"
+    },
+    {
+      "id": "jardim-de-formas",
+      "nome": "Jardim de formas",
+      "rotuloPersonagem": "Pipa",
+      "corFundo": "#F5E9D6"
+    }
+  ]
+}

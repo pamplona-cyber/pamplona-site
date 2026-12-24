@@ -12,8 +12,8 @@
     "html_handling": "auto-trailing-slash"
   },
   "durable_objects": {
-    "bindings": [{ "name": "SALA", "class_name": "Sala" }]
+    "bindings": [{ "name": "SALA", "class_name": "Sala" }, { "name": "PONTE", "class_name": "PonteTablekids" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }, { "tag": "v2", "new_sqlite_classes": ["PonteTablekids"] }],
   "observability": { "enabled": true }
 }

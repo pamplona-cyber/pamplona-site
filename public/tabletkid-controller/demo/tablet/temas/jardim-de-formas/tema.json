@@ -1,0 +1,21 @@
+{
+  "id": "jardim-de-formas",
+  "nome": "Jardim de formas",
+  "cores": {
+    "fundo": "#F5E9D6",
+    "cartao": "#FFF9EC",
+    "texto": "#382920",
+    "destaque": "#865233"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

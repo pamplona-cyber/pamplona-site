@@ -153,3 +153,4 @@ dialog .acoes{justify-content:end;margin-top:var(--espaco-4)}
 @keyframes ptdesliza{from{transform:translateX(35%);opacity:0}}@keyframes ptpula{from{transform:translateY(60px) scale(.8);opacity:0}}@keyframes ptzoom{from{transform:scale(.8);opacity:0}}
 .entra-suave{animation:ptdesliza .32s cubic-bezier(.2,.8,.3,1)}.entra-zoom{animation:ptzoom .26s ease-out}.entra-pular .pt-item{animation:ptpula .45s cubic-bezier(.2,1.6,.4,1) backwards;animation-delay:calc(var(--k)*25ms)}
 @media(max-width:1000px){.editor-grade.ptz{grid-template-columns:minmax(0,1fr);grid-template-areas:"prever" "campos" "prontos" "salvos"}.ptz>.previsao{position:static}}
+.codigo-aparelho{font-family:ui-monospace,Menlo,monospace;font-size:clamp(34px,9vw,52px);font-weight:700;letter-spacing:.08em;text-align:center;margin:var(--espaco-4) 0;user-select:all}

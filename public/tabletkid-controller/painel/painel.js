@@ -6,6 +6,7 @@ const telas = {
   instalar:['Instalar','instalar'], jogos:['Meus jogos','jogos'], personalizar:['Personalizar','paleta'],
   ajustes:['Ajustes','ajustes'], 'primeiro-uso':['Primeiro uso','externo']
 };
+if (api.podeInstalar===false) delete telas.instalar;
 const main = document.querySelector('#conteudo');
 const dialogo = document.querySelector('#dialogo');
 const nav = document.querySelector('#navegacao');
@@ -19,10 +20,10 @@ const btn = (label, action, {icon, cls='', value='', disabled=false, glyph=false
   (value!==''?' data-value="'+html(value)+'"':'')+(disabled?' disabled':'')+
   (pressed===undefined?'':' aria-pressed="'+pressed+'"')+(glyph||accessibleName?' aria-label="'+html(accessibleName||label)+'"':'')+
   (title?' title="'+html(title)+'"':'')+'>'+(icon?ico(icon):'')+(glyph?'':html(label))+'</button>';
-const link = (label, route, icon, cls='btn') => '<a class="'+cls+'" href="#'+route+'">'+ico(icon)+html(label)+(cls==='atalho'?ico('seta-direita'):'')+'</a>';
+const link = (label, route, icon, cls='btn') => !Object.hasOwn(telas,route) ? '' : '<a class="'+cls+'" href="#'+route+'">'+ico(icon)+html(label)+(cls==='atalho'?ico('seta-direita'):'')+'</a>';
 const tag = (label, type='offline', icon) => '<span class="pilula '+type+'">'+(icon?ico(icon):'')+html(label)+'</span>';
 const heading = (title, text, actions='') => '<header class="titulo"><div><h1>'+title+'</h1><p>'+text+'</p></div>'+(actions?'<div class="acoes">'+actions+'</div>':'')+'</header>';
-const icoApp = a => a.icone.startsWith('/api/') ? '<img class="icone-real" src="'+html(a.icone)+'" alt="" width="56" height="56">' : ico(a.icone);
+const icoApp = a => a.icone.startsWith('/') ? '<img class="icone-real" src="'+html(a.icone)+'" alt="" width="56" height="56">' : ico(a.icone);
 const field = (label, control) => '<label class="campo"><span>'+label+'</span>'+control+'</label>';
 const opt = (value,label,current) => '<option value="'+html(value)+'"'+(value===current?' selected':'')+'>'+html(label)+'</option>';
 const asset = (id,file) => '../tablet/temas/'+slug(id)+'/'+encodeURIComponent(file);
@@ -83,7 +84,7 @@ function inicio() {
     '<div class="painel-grade">'+card('Visão do tablet',
       '<div class="estatisticas">'+estat('Bateria',conectado()?tablet.bateria+'%':'—','bateria')+
       estat('Espaço livre',conectado()?nfmt.format(tablet.livreGb)+' GB':'—','espaco')+'</div>'+
-      (conectado()&&!api.demonstracao?'<img class="tela-agora" src="/api/captura?'+Date.now()+'" alt="Tela do tablet agora">':''),tag(tablet.nome,'offline','tela'))+
+      (conectado()&&!api.demonstracao?'<img class="tela-agora" src="'+api.urlCaptura()+'" alt="Tela do tablet agora">':''),tag(tablet.nome,'offline','tela'))+
     card('Atalhos','<div class="atalhos">'+[['Tela ao vivo','ao-vivo','tela'],['Gerenciar apps','apps','apps'],['Personalizar','personalizar','paleta'],
     ['Instalar APK','instalar','instalar'],['Meus jogos','jogos','jogos']].map(row=>link(...row,'atalho')).join('')+'</div>')+'</div>';
 }
@@ -158,12 +159,31 @@ function jogos() {
     (jogo.enviado?tag('Enviado','sucesso','check'):btn('Enviar','jogo-enviar',{value:jogo.id,cls:'primario',disabled:!conectado()}))+
     '</div></article>').join('')+'</div>':'<p class="vazio">Os jogos feitos por vocês vão aparecer aqui. O primeiro será o do ônibus.</p>');
 }
+const dia = ms => new Date(ms).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
+function cardAparelhos() {
+  if (api.demonstracao) return '';
+  if (!api.local) return card('Este aparelho','<p class="muted">Ao sair, será preciso um novo código do Mac para entrar.</p><p class="acoes">'+btn('Sair deste aparelho','sair')+'</p>');
+  const p=estado.ponte;
+  if (!p) return '';
+  return card('iPhones e outros aparelhos','<p class="muted">'+(p.ligada?'Abra <b>pamplona.ia.br/tabletkid-controller</b> no aparelho e digite um código gerado aqui. O Mac precisa ficar ligado, com o Tablekids aberto.':'Ligue para usar o painel no iPhone, em casa ou na rua.')+'</p>'+
+    (p.ligada&&p.aparelhos.length?'<ul class="app-lista">'+p.aparelhos.map(a=>'<li class="app-item"><div class="meta"><strong>'+html(a.nome)+'</strong><small>Entrou em '+dia(a.criado)+' · usado em '+dia(a.visto)+'</small></div><div class="acoes">'+btn('Remover '+a.nome,'aparelho-remover',{icon:'menos',glyph:true,value:a.id})+'</div></li>').join('')+'</ul>':'')+
+    '<p class="acoes">'+(p.ligada?btn('Adicionar aparelho','aparelho-novo',{icon:'mais',cls:'primario',disabled:!p.conectada}):'')+btn(p.ligada?'Desligar acesso':'Ligar acesso','ponte',{value:p.ligada?'0':'1',cls:p.ligada?'':'primario'})+'</p>',
+    tag(!p.ligada?'Desligado':p.conectada?'Ligado':'Sem internet',!p.ligada?'offline':p.conectada?'sucesso':'atencao'));
+}
+function telaEntrar() {
+  return heading('Entrar','No Mac, abra Ajustes e toque em Adicionar aparelho para ver o código.')+
+    card('Código do Mac','<form class="form" data-action="entrar">'+field('Código','<input name="codigo" required autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCD-EFGH">')+
+    field('Nome deste aparelho','<input name="nome" required maxlength="30" placeholder="iPhone da mamãe">')+
+    '<div><button class="btn primario" type="submit">Entrar</button></div><p role="alert" id="retorno-entrar"></p></form>'+
+    '<p class="muted">No iPhone, adicione antes esta página à Tela de Início (Compartilhar, Adicionar à Tela de Início) e entre por lá.</p>')+
+    '<p class="acoes"><a class="btn" href="../demo/">Ver demonstração</a></p>';
+}
 function ajustes() {
   const s=estado.tablet;
   const current=!s.macEncontrado?'sem-mac':s.conexao;
   return heading('Ajustes','Configure a conexão e o acesso da família.')+alertaConexao()+
     '<div class="painel-grade"><div class="pilha">'+
-    card('Conexão','<p class="muted">'+html(s.aviso||'O tablet está pronto para receber mudanças.')+'</p>',tag(...conexao()))+
+    card('Conexão','<p class="muted">'+html(s.aviso||'O tablet está pronto para receber mudanças.')+'</p>',tag(...conexao()))+cardAparelhos()+
     card('Tela da criança','<p class="muted">'+(s.casaAtiva?'O tablet abre direto na tela com ícones grandes.':'O tablet está usando a tela de fábrica.')+'</p><p class="acoes">'+
       btn(s.casaAtiva?'Voltar à tela de fábrica':'Usar a tela da criança','casa',{value:s.casaAtiva?'0':'1',cls:s.casaAtiva?'':'primario',disabled:!conectado()})+'</p>',tag(s.casaAtiva?'Em uso':'Desligada',s.casaAtiva?'sucesso':'offline'))+
     card('Acesso dos responsáveis','<form class="form" data-action="pin"><div class="duas">'+
@@ -178,7 +198,7 @@ function ajustes() {
 const passos=[
   ['Ligue o Mac e o tablet','Mantenha os dois ligados durante a preparação.'],
   ['Conecte o tablet','Use o cabo USB ou conecte o tablet e o Mac à mesma rede Wi-Fi.'],
-  ['Abra o painel no iPhone','Na mesma rede Wi-Fi, abra no Safari o endereço do painel fornecido pelo Mac. O Mac deve permanecer ligado.'],
+  ['Abra o painel no iPhone','No painel do Mac, abra Ajustes, ligue o acesso e toque em Adicionar aparelho. No iPhone, abra pamplona.ia.br/tabletkid-controller e digite o código.'],
   ['Escolha os apps visíveis','Use a tela Apps para escolher o que aparece e em que ordem.']
 ];
 function primeiroUso() {
@@ -198,6 +218,7 @@ function render({focus,reset=false}={}) {
   cabecalho();
   main.setAttribute('aria-busy',String(estado.carregando));
   main.innerHTML = estado.carregando ? '<p class="carregando" role="status">Carregando painel…</p>' :
+    estado.login ? telaEntrar() :
     estado.erro ? heading('Painel indisponível','Não foi possível carregar os dados.')+
     '<p class="aviso erro" role="alert">'+html(estado.erro)+'</p>'+btn('Tentar de novo','recarregar',{cls:'primario'}) : views[id]();
   if (id==='ao-vivo'&&estado.espelho.ativo&&existingFeed) main.querySelector('#espelho-feed')?.replaceWith(existingFeed);
@@ -207,11 +228,13 @@ function render({focus,reset=false}={}) {
 async function carregar() {
   estado.carregando=true;
   estado.erro='';
+  estado.login=false;
   render();
   try {
     [estado.tablet,estado.apps,estado.jogos,estado.temas]=await Promise.all([api.obterTablet(),api.listarApps(),api.listarJogos(),api.listarTemas()]);
     await estudio.carregar();
-  } catch(error) { estado.erro=error.message; }
+    estado.ponte=await api.verPonte?.();
+  } catch(error) { estado.erro=error.message; estado.login=!!error.login; }
   estado.carregando=false;
   render();
 }
@@ -345,6 +368,16 @@ const actions={
   },
   passo(value) { estado.passo=Number(value); render({focus:'main'}); },
   'dialogo-fechar'() { dialogo.close(); },
+  async ponte(v) { estado.ponte=await api.ligarPonte(v==='1'); render({focus:'[data-action="ponte"]'}); escreverAviso(v!=='1'?'Acesso desligado.':estado.ponte.conectada?'Acesso ligado.':'Ainda sem ligação com o site. Confira a internet.'); },
+  async 'aparelho-novo'() {
+    const {codigo}=await api.convidarAparelho();
+    abrirDialogo('Código do aparelho','<p class="codigo-aparelho">'+codigo+'</p><p>No aparelho, abra <b>pamplona.ia.br/tabletkid-controller</b> e digite este código. Vale por 10 minutos e serve uma vez.</p>');
+    dialogo.addEventListener('close',async()=>{ estado.ponte=await api.verPonte(); if(rota()==='ajustes') render(); },{once:true});
+  },
+  'aparelho-remover'(id) {
+    abrirDialogo('Remover '+estado.ponte.aparelhos.find(a=>a.id===id).nome+'?','<p>Ele deixa de controlar o tablet na hora.</p>',async()=>{ estado.ponte=await api.removerAparelho(id); render(); },'Remover');
+  },
+  async sair() { await api.sair(); location.reload(); },
   ...estudio.actions
 };
 
@@ -387,7 +420,7 @@ document.addEventListener('change',async event=>{
 document.addEventListener('submit',async event=>{
   const form=event.target;
   const action=form.dataset.action;
-  if(!['pin','dialogo'].includes(action)) return;
+  if(!['pin','dialogo','entrar'].includes(action)) return;
   event.preventDefault();
   if(tarefa) return;
   tarefa=true;
@@ -396,13 +429,14 @@ document.addEventListener('submit',async event=>{
   const formData=new FormData(form);
   try {
     if(action==='dialogo'&&operacaoDialogo) { await operacaoDialogo(formData); dialogo.close(); }
+    if(action==='entrar') { await api.entrar(formData.get('codigo'),formData.get('nome')); carregar(); }
     if(action==='pin') {
       await api.mudarSenha(formData.get('atual')||'',formData.get('nova'));
       estado.tablet=await api.obterTablet();
       render();
       document.querySelector('#retorno-pin').textContent='Senha salva e enviada ao tablet.';
     }
-  } catch(error) { document.querySelector(action==='pin'?'#retorno-pin':'#retorno-dialogo').textContent=error.message; }
+  } catch(error) { document.querySelector({pin:'#retorno-pin',entrar:'#retorno-entrar',dialogo:'#retorno-dialogo'}[action]).textContent=error.message; }
   finally { tarefa=false; if(submit) submit.disabled=false; }
 });
 document.addEventListener('dragstart',event=>{
@@ -473,8 +507,9 @@ document.addEventListener('tamanho',event=>{
 // Percebe quando o cabo sai ou volta.
 setInterval(async()=>{
   if(document.hidden||tarefa||dialogo.open||estado.carregando||estado.erro||estado.upload.status==='enviando') return;
-  const antes=estado.tablet.conexao+estado.tablet.macEncontrado, agora=await api.obterTablet();
+  const antes=estado.tablet.conexao+estado.tablet.macEncontrado, agora=await api.obterTablet().catch(()=>null);
   if(tarefa) return;
+  if(!agora) return carregar();
   estado.tablet=agora;
   if(antes!==agora.conexao+agora.macEncontrado) carregar();
 },8000);
