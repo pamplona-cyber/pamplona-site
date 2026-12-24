@@ -1,0 +1,21 @@
+{
+  "id": "cidade-dos-herois",
+  "nome": "Cidade dos heróis",
+  "cores": {
+    "fundo": "#28305E",
+    "cartao": "#F3F5FF",
+    "texto": "#FFFFFF",
+    "destaque": "#FBD772"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

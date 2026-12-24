@@ -1,0 +1,21 @@
+{
+  "id": "pista-de-corrida",
+  "nome": "Pista de corrida",
+  "cores": {
+    "fundo": "#CFE8F3",
+    "cartao": "#FFFFFF",
+    "texto": "#1D2A3A",
+    "destaque": "#C5413A"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

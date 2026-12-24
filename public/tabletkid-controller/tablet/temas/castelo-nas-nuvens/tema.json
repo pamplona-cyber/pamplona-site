@@ -1,0 +1,21 @@
+{
+  "id": "castelo-nas-nuvens",
+  "nome": "Castelo nas nuvens",
+  "cores": {
+    "fundo": "#E9DDF6",
+    "cartao": "#FFFDFF",
+    "texto": "#3A2A5C",
+    "destaque": "#7A5FA8"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

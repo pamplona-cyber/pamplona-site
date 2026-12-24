@@ -1,0 +1,21 @@
+{
+  "id": "noite-na-floresta",
+  "nome": "Noite na floresta",
+  "cores": {
+    "fundo": "#1F2A44",
+    "cartao": "#FFF9E8",
+    "texto": "#FFFFFF",
+    "destaque": "#FFE08A"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

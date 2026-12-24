@@ -26,5 +26,61 @@
     "rotuloPersonagem": "Pipa",
     "origem": "jardim-de-formas",
     "miniatura": "../tablet/temas/jardim-de-formas/miniatura.webp"
+  },
+  {
+    "id": "fundo-do-mar",
+    "nome": "Fundo do mar",
+    "rotuloPersonagem": "Peixe",
+    "origem": "fundo-do-mar",
+    "miniatura": "../tablet/temas/fundo-do-mar/fundo-deitado.svg"
+  },
+  {
+    "id": "vale-dos-dinossauros",
+    "nome": "Vale dos dinossauros",
+    "rotuloPersonagem": "Dinossauro",
+    "origem": "vale-dos-dinossauros",
+    "miniatura": "../tablet/temas/vale-dos-dinossauros/fundo-deitado.svg"
+  },
+  {
+    "id": "cidade-dos-herois",
+    "nome": "Cidade dos heróis",
+    "rotuloPersonagem": "Herói",
+    "origem": "cidade-dos-herois",
+    "miniatura": "../tablet/temas/cidade-dos-herois/fundo-deitado.svg"
+  },
+  {
+    "id": "pista-de-corrida",
+    "nome": "Pista de corrida",
+    "rotuloPersonagem": "Carro",
+    "origem": "pista-de-corrida",
+    "miniatura": "../tablet/temas/pista-de-corrida/fundo-deitado.svg"
+  },
+  {
+    "id": "castelo-nas-nuvens",
+    "nome": "Castelo nas nuvens",
+    "rotuloPersonagem": "Dragão",
+    "origem": "castelo-nas-nuvens",
+    "miniatura": "../tablet/temas/castelo-nas-nuvens/fundo-deitado.svg"
+  },
+  {
+    "id": "noite-na-floresta",
+    "nome": "Noite na floresta",
+    "rotuloPersonagem": "Coruja",
+    "origem": "noite-na-floresta",
+    "miniatura": "../tablet/temas/noite-na-floresta/fundo-deitado.svg"
+  },
+  {
+    "id": "neve-na-montanha",
+    "nome": "Neve na montanha",
+    "rotuloPersonagem": "Pinguim",
+    "origem": "neve-na-montanha",
+    "miniatura": "../tablet/temas/neve-na-montanha/fundo-deitado.svg"
+  },
+  {
+    "id": "fazendinha",
+    "nome": "Fazendinha",
+    "rotuloPersonagem": "Vaca",
+    "origem": "fazendinha",
+    "miniatura": "../tablet/temas/fazendinha/fundo-deitado.svg"
   }
 ]

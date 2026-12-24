@@ -1,0 +1,21 @@
+{
+  "id": "fazendinha",
+  "nome": "Fazendinha",
+  "cores": {
+    "fundo": "#CDE9F2",
+    "cartao": "#FFFDF5",
+    "texto": "#2B3A20",
+    "destaque": "#B24A3E"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

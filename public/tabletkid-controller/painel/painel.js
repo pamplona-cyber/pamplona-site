@@ -2,11 +2,12 @@ import * as api from './api.js';
 import {criarPersonalizar} from './personalizar.js';
 
 const telas = {
-  inicio:['Início','inicio'], 'ao-vivo':['Tela ao vivo','tela'], apps:['Apps','apps'],
+  inicio:['Início','inicio'], 'ao-vivo':['Tela ao vivo','tela'], apps:['Apps','apps'], loja:['Loja','busca'],
   instalar:['Instalar','instalar'], jogos:['Meus jogos','jogos'], personalizar:['Personalizar','paleta'],
   ajustes:['Ajustes','ajustes'], 'primeiro-uso':['Primeiro uso','externo']
 };
 if (api.podeInstalar===false) delete telas.instalar;
+if (!api.abrirNoTablet) delete telas.loja;
 const main = document.querySelector('#conteudo');
 const dialogo = document.querySelector('#dialogo');
 const nav = document.querySelector('#navegacao');
@@ -29,6 +30,7 @@ const opt = (value,label,current) => '<option value="'+html(value)+'"'+(value===
 const asset = (id,file) => '../tablet/temas/'+slug(id)+'/'+encodeURIComponent(file);
 const nfmt = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
 const estado = {
+  loja:{q:'',achados:null,instalacao:null}, aberto:'',
   tablet:null, apps:[], jogos:[], temas:[],
   busca:'', grupo:'', arrastando:null, upload:{}, passo:0,
   espelho:{ativo:false,orientacao:'deitado',ampliada:false}, carregando:true
@@ -85,13 +87,14 @@ function inicio() {
       '<div class="estatisticas">'+estat('Bateria',conectado()?tablet.bateria+'%':'—','bateria')+
       estat('Espaço livre',conectado()?nfmt.format(tablet.livreGb)+' GB':'—','espaco')+'</div>'+
       (conectado()&&!api.demonstracao?'<img class="tela-agora" src="'+api.urlCaptura()+'" alt="Tela do tablet agora">':''),tag(tablet.nome,'offline','tela'))+
-    card('Atalhos','<div class="atalhos">'+[['Tela ao vivo','ao-vivo','tela'],['Gerenciar apps','apps','apps'],['Personalizar','personalizar','paleta'],
+    card('Atalhos','<div class="atalhos">'+[['Tela ao vivo','ao-vivo','tela'],['Gerenciar apps','apps','apps'],['Loja','loja','busca'],['Personalizar','personalizar','paleta'],
     ['Instalar APK','instalar','instalar'],['Meus jogos','jogos','jogos']].map(row=>link(...row,'atalho')).join('')+'</div>')+'</div>';
 }
 
 function aoVivo() {
   const s=estado.espelho;
-  return heading('Tela ao vivo','Acompanhe o tablet e envie comandos pela tela.')+alertaConexao()+
+  return heading('Tela ao vivo',api.abrirNoTablet?'Toque na imagem para usar o tablet. Arraste para rolar.':'Acompanhe o tablet e envie comandos pela tela.')+alertaConexao()+
+    (estado.aberto&&s.ativo?'<div class="aviso" role="status">'+ico('externo')+'<span>'+html(estado.aberto)+'</span>'+btn('Concluir','concluir',{cls:'primario'})+'</div>':'')+
     card('Espelho do tablet',
       '<div class="espelho '+(s.orientacao==='em-pe'?'em-pe ':'')+(s.ampliada?'gigante':'')+'" data-action="toque" data-field="visor">'+
       '<div id="espelho-feed" class="espelho-feed" data-field="espelho-feed"></div>'+
@@ -125,18 +128,41 @@ function linhasApps() {
       btn(app.visivel?'Visível':'Oculto','visibilidade',{icon:'olho',value:app.id,pressed:app.visivel,disabled:!ativo,accessibleName:(app.visivel?'Visível':'Oculto')+': '+app.nome})+
       btn('Subir '+app.nome,'ordem',{icon:'seta-cima',value:app.id+':-1',glyph:true,disabled:!ativo||i===0})+
       btn('Descer '+app.nome,'ordem',{icon:'seta-baixo',value:app.id+':1',glyph:true,disabled:!ativo||i===estado.apps.length-1})+
+      (api.abrirNoTablet?btn('Abrir '+app.nome+' no tablet','abrir',{icon:'externo',value:app.id,glyph:true,disabled:!ativo}):'')+
       btn('Agrupar '+app.nome,'agrupar',{icon:'caixa',value:app.id,glyph:true,disabled:!ativo})+
       btn('Remover '+app.nome,'remover',{icon:'menos',value:app.id,glyph:true,disabled:!ativo})+'</div></li>';
   }).join('')+'</ul>';
 }
 function apps() {
   const grupos=[...new Set(estado.apps.map(item=>item.categoria))];
-  return heading('Apps','Escolha o que aparece na tela do '+html(estado.tablet.crianca)+' e em que ordem.',link('Instalar APK','instalar','instalar','btn primario'))+alertaConexao()+
+  return heading('Apps','Escolha o que aparece na tela do '+html(estado.tablet.crianca)+' e em que ordem.',link('Procurar na loja','loja','busca','btn primario')+link('Instalar APK','instalar','instalar'))+alertaConexao()+
     card('Apps do tablet',
       '<div class="ferramentas">'+field('Buscar por nome','<input type="search" data-field="busca" value="'+html(estado.busca)+'" placeholder="Nome do app">')+
       field('Categoria','<select data-field="grupo">'+opt('','Todas as categorias',estado.grupo)+grupos.map(g=>opt(g,g,estado.grupo)).join('')+'</select>')+
       tag(estado.apps.filter(item=>item.visivel).length+' visíveis','sucesso','olho')+'</div>'+
       '<div id="lista-apps">'+linhasApps()+'</div>',tag(estado.apps.length+' instalados'));
+}
+function loja() {
+  const l=estado.loja, i=l.instalacao, ocupado=i?.status==='instalando', off=!conectado();
+  return heading('Loja','Escolha os apps por aqui. Todo app novo fica oculto até você liberar em Apps.')+alertaConexao()+
+    '<div class="pilha">'+card('Play Store','<p class="muted">A loja abre no tablet e aparece aqui, na Tela ao vivo. Você toca em Instalar pela imagem. Também aceita um link da Play Store.</p>'+
+      '<form class="busca-loja" data-action="play">'+field('Nome do app ou link','<input name="q" type="search" maxlength="200" placeholder="Netflix" autocomplete="off"'+(off?' disabled':'')+'>')+'<button class="btn primario" type="submit"'+(off?' disabled':'')+'>Procurar na Play Store</button></form><p role="alert" id="retorno-play"></p>')+
+    card('Apps livres','<p class="muted">Catálogo F-Droid, de código aberto. Instala direto, sem conta Google. A busca funciona melhor em inglês.</p>'+
+      '<form class="busca-loja" data-action="livre">'+field('O que procurar','<input name="q" type="search" required maxlength="80" value="'+html(l.q)+'" placeholder="puzzle" autocomplete="off"'+(off?' disabled':'')+'>')+'<button class="btn primario" type="submit"'+(off?' disabled':'')+'>Procurar</button></form>'+
+      '<div class="acoes sugestoes">'+[['Quebra-cabeça','puzzle'],['Memória','memory game'],['Desenho','drawing'],['Matemática','math'],['Letras','alphabet'],['Música','piano']].map(([n,q])=>btn(n,'livre-sugestao',{value:q,disabled:off})).join('')+'</div><p role="alert" id="retorno-livre"></p>'+
+      (i?.status?'<div class="aviso '+({erro:'erro',pronto:'sucesso'}[i.status]||'')+'" role="status"><span>'+html(ocupado?'Instalando. Apps grandes levam alguns minutos.':i.mensagem)+'</span>'+(i.status==='pronto'?link('Ver em Apps','apps','apps'):'')+'</div>':'')+
+      (l.achados?l.achados.length?'<ul class="app-lista">'+l.achados.map(a=>'<li class="app-item"><span class="app-icone">'+(a.icone?'<img class="icone-real" src="'+html(a.icone)+'" alt="" width="56" height="56" loading="lazy">':ico('apps'))+'</span><div class="meta"><strong>'+html(a.nome)+'</strong><small>'+html(a.resumo)+'</small></div><div class="acoes"><a class="btn" href="'+html(a.url)+'" target="_blank" rel="noopener">Detalhes</a>'+
+        (a.instalado?tag('Instalado','sucesso','check'):btn(ocupado&&i.id===a.id?'Instalando…':'Instalar','livre-instalar',{value:a.id,cls:'primario',disabled:off||ocupado,accessibleName:'Instalar '+a.nome}))+'</div></li>').join('')+'</ul>':'<p class="vazio">Nada encontrado. Tente outra palavra, em inglês.</p>':''))+'</div>';
+}
+async function mostrarNoTablet(pedido,texto) {
+  const r=await api.abrirNoTablet(pedido);
+  estado.aberto='play' in pedido&&!r.contas?'Falta entrar com uma conta Google no tablet. Faça isso na tela dele, uma vez só.':texto;
+  if(rota()!=='ao-vivo') { location.hash='ao-vivo'; await new Promise(ok=>setTimeout(ok,60)); }
+  if(!estado.espelho.ativo) await actions.espelho(); else render();
+}
+async function buscarLivres(q) {
+  estado.loja={...estado.loja,q,achados:await api.buscarLoja(q)};
+  if(rota()==='loja') render();
 }
 function instalar() {
   const u=estado.upload;
@@ -183,7 +209,9 @@ function ajustes() {
   const current=!s.macEncontrado?'sem-mac':s.conexao;
   return heading('Ajustes','Configure a conexão e o acesso da família.')+alertaConexao()+
     '<div class="painel-grade"><div class="pilha">'+
-    card('Conexão','<p class="muted">'+html(s.aviso||'O tablet está pronto para receber mudanças.')+'</p>',tag(...conexao()))+cardAparelhos()+
+    card('Conexão','<p class="muted">'+html(s.aviso||'O tablet está pronto para receber mudanças.')+'</p>'+
+      (api.local?'<p class="muted">'+(s.semFio?'O controle sem cabo está ligado para o Wi-Fi de casa.':'Hoje o controle funciona só com o cabo.')+'</p><p class="acoes">'+btn(s.semFio?'Usar só com cabo':'Usar sem cabo','wifi',{value:s.semFio?'0':'1',cls:s.semFio?'':'primario',disabled:!conectado()})+'</p>':''),tag(...conexao()))+cardAparelhos()+
+    (api.abrirNoTablet?card('Apps e configurações do tablet','<p class="muted">Abra qualquer coisa do tablet e use por aqui, na Tela ao vivo. No próprio tablet, segure o cadeado por 3 segundos e digite a senha.</p><p class="acoes">'+btn('Configurações do tablet','abrir',{value:'com.android.settings',icon:'ajustes',disabled:!conectado()})+link('Todos os apps','apps','apps')+'</p>'):'')+
     card('Tela da criança','<p class="muted">'+(s.casaAtiva?'O tablet abre direto na tela com ícones grandes.':'O tablet está usando a tela de fábrica.')+'</p><p class="acoes">'+
       btn(s.casaAtiva?'Voltar à tela de fábrica':'Usar a tela da criança','casa',{value:s.casaAtiva?'0':'1',cls:s.casaAtiva?'':'primario',disabled:!conectado()})+'</p>',tag(s.casaAtiva?'Em uso':'Desligada',s.casaAtiva?'sucesso':'offline'))+
     card('Acesso dos responsáveis','<form class="form" data-action="pin"><div class="duas">'+
@@ -209,7 +237,7 @@ function primeiroUso() {
     (p===passos.length-1?link('Ir para Apps','apps','apps','btn primario'):btn('Próximo','passo',{value:p+1,icon:'seta-direita',cls:'primario'}))+'</div></div>';
 }
 const estudio=criarPersonalizar({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}});
-const views={inicio,'ao-vivo':aoVivo,apps,instalar,jogos,personalizar:estudio.view,ajustes,'primeiro-uso':primeiroUso};
+const views={inicio,'ao-vivo':aoVivo,apps,instalar,jogos,personalizar:estudio.view,ajustes,loja,'primeiro-uso':primeiroUso};
 function render({focus,reset=false}={}) {
   const id=rota();
   const existingFeed=main.querySelector('#espelho-feed');
@@ -277,6 +305,14 @@ async function mudarOrdem(id,to) {
   ids.splice(to,0,id);
   await atualizaApps(api.reordenarApps(ids),'Ordem atualizada.','[data-action="visibilidade"][data-value="'+CSS.escape(id)+'"]');
 }
+const arrasto={feito:false};
+/** Posição na imagem do tablet, de 0 a 1. */
+function pontoNaTela(elem,cx,cy) {
+  const media=elem.querySelector('video,canvas,img'), r=elem.getBoundingClientRect(), emPe=estado.espelho.orientacao==='em-pe';
+  const w=media?.videoWidth || media?.naturalWidth || media?.width || (emPe?600:1024), h=media?.videoHeight || media?.naturalHeight || media?.height || (emPe?1024:600);
+  const e=Math.min(r.width/w,r.height/h);
+  return [(cx-(r.left+(r.width-w*e)/2))/(w*e),(cy-(r.top+(r.height-h*e)/2))/(h*e)];
+}
 const actions={
   menu() {
     const open=nav.dataset.aberto!=='true';
@@ -296,16 +332,24 @@ const actions={
     render({focus:'[data-action="espelho"]'});
     if(estado.espelho.ativo) api.montarEspelho(main.querySelector('#espelho-feed'),motivo=>{ estado.espelho.ativo=false; render(); escreverAviso(motivo); });
   },
+  async wifi(v) { estado.tablet={...estado.tablet,...await api.usarWifi(v==='1')}; render({focus:'[data-action="wifi"]'}); escreverAviso(v==='1'?'Pronto. Pode tirar o cabo.':'Controle sem cabo desligado.'); },
+  abrir(id) { const a=appPorId(id); return mostrarNoTablet({id},(a?a.nome:'Configurações')+' está aberto no tablet.'); },
+  async concluir() {
+    estado.aberto=''; await api.enviarComando('inicio');
+    if(estado.espelho.ativo) estado.espelho={...estado.espelho,...await api.pararEspelho(),ampliada:false};
+    estado.apps=await api.listarApps(); location.hash='apps';
+  },
+  'livre-sugestao':q=>buscarLivres(q),
+  async 'livre-instalar'(id) {
+    estado.loja.instalacao=await api.instalarDaLoja(id); render();
+    while(estado.loja.instalacao.status==='instalando') { await new Promise(ok=>setTimeout(ok,1500)); estado.loja.instalacao=await api.estadoDaLoja(); }
+    if(estado.loja.instalacao.status==='pronto') { estado.apps=await api.listarApps(); estado.loja.achados?.forEach(a=>{ if(a.id===id) a.instalado=true; }); }
+    if(rota()==='loja') render();
+  },
   async comando(valor) { await api.enviarComando(valor); escreverAviso('Comando enviado: '+(valor==='inicio'?'início':valor)+'.'); },
   async toque(value,elem,event) {
-    if (!estado.espelho.ativo || event.target.closest('button')) return;
-    const media=elem.querySelector('video,canvas,img');
-    const r=elem.getBoundingClientRect();
-    const w=media?.videoWidth || media?.naturalWidth || media?.width || (estado.espelho.orientacao==='em-pe'?600:1024);
-    const h=media?.videoHeight || media?.naturalHeight || media?.height || (estado.espelho.orientacao==='em-pe'?1024:600);
-    const scale=Math.min(r.width/w,r.height/h);
-    const x=(event.clientX-(r.left+(r.width-w*scale)/2))/(w*scale);
-    const y=(event.clientY-(r.top+(r.height-h*scale)/2))/(h*scale);
+    if (!estado.espelho.ativo || event.target.closest('button') || arrasto.feito) { arrasto.feito=false; return; }
+    const [x,y]=pontoNaTela(elem,event.clientX,event.clientY);
     if (x<0||x>1||y<0||y>1) return;
     await api.enviarComando('toque',{x,y});
     escreverAviso('Toque enviado.');
@@ -420,7 +464,7 @@ document.addEventListener('change',async event=>{
 document.addEventListener('submit',async event=>{
   const form=event.target;
   const action=form.dataset.action;
-  if(!['pin','dialogo','entrar'].includes(action)) return;
+  if(!['pin','dialogo','entrar','play','livre'].includes(action)) return;
   event.preventDefault();
   if(tarefa) return;
   tarefa=true;
@@ -429,6 +473,8 @@ document.addEventListener('submit',async event=>{
   const formData=new FormData(form);
   try {
     if(action==='dialogo'&&operacaoDialogo) { await operacaoDialogo(formData); dialogo.close(); }
+    if(action==='play') await mostrarNoTablet({play:formData.get('q')},'A Play Store está aberta no tablet. Toque na imagem para instalar.');
+    if(action==='livre') await buscarLivres(formData.get('q').trim());
     if(action==='entrar') { await api.entrar(formData.get('codigo'),formData.get('nome')); carregar(); }
     if(action==='pin') {
       await api.mudarSenha(formData.get('atual')||'',formData.get('nova'));
@@ -436,7 +482,7 @@ document.addEventListener('submit',async event=>{
       render();
       document.querySelector('#retorno-pin').textContent='Senha salva e enviada ao tablet.';
     }
-  } catch(error) { document.querySelector({pin:'#retorno-pin',entrar:'#retorno-entrar',dialogo:'#retorno-dialogo'}[action]).textContent=error.message; }
+  } catch(error) { document.querySelector({pin:'#retorno-pin',entrar:'#retorno-entrar',play:'#retorno-play',livre:'#retorno-livre',dialogo:'#retorno-dialogo'}[action]).textContent=error.message; }
   finally { tarefa=false; if(submit) submit.disabled=false; }
 });
 document.addEventListener('dragstart',event=>{
@@ -513,3 +559,20 @@ setInterval(async()=>{
   estado.tablet=agora;
   if(antes!==agora.conexao+agora.macEncontrado) carregar();
 },8000);
+
+// Arrastar ou girar a roda do mouse sobre a imagem rola a tela do tablet.
+if(api.abrirNoTablet) {
+  const visorDe=e=>estado.espelho.ativo&&!e.target.closest('button')&&e.target.closest('[data-field="visor"]');
+  const limita=v=>Math.min(1,Math.max(0,v));
+  const arrastar=(a,b,ms)=>api.enviarComando('arrastar',{x:limita(a[0]),y:limita(a[1]),x2:limita(b[0]),y2:limita(b[1]),ms}).catch(x=>escreverAviso(x.message));
+  let inicio=null, roda=0, espera;
+  document.addEventListener('pointerdown',e=>{ const v=visorDe(e); arrasto.feito=false; inicio=v?{v,x:e.clientX,y:e.clientY,t:e.timeStamp}:null; });
+  document.addEventListener('pointerup',e=>{
+    if(!inicio||Math.hypot(e.clientX-inicio.x,e.clientY-inicio.y)<14) { inicio=null; return; }
+    arrasto.feito=true; arrastar(pontoNaTela(inicio.v,inicio.x,inicio.y),pontoNaTela(inicio.v,e.clientX,e.clientY),e.timeStamp-inicio.t); inicio=null;
+  });
+  document.addEventListener('wheel',e=>{
+    const v=visorDe(e); if(!v) return; e.preventDefault(); roda+=e.deltaY; const p=pontoNaTela(v,e.clientX,e.clientY);
+    clearTimeout(espera); espera=setTimeout(()=>{ const d=Math.max(-.6,Math.min(.6,roda/600)); roda=0; arrastar([p[0],.5+d/2],[p[0],.5-d/2],260); },140);
+  },{passive:false});
+}

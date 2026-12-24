@@ -1,0 +1,21 @@
+{
+  "id": "vale-dos-dinossauros",
+  "nome": "Vale dos dinossauros",
+  "cores": {
+    "fundo": "#FBE6CC",
+    "cartao": "#FFFBF3",
+    "texto": "#3B2E22",
+    "destaque": "#4E7D45"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

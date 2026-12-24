@@ -61,6 +61,13 @@ export const verPonte = () => local ? pedir('ponte') : null;
 export const ligarPonte = ligada => pedir('ponte', {ligada});
 export const convidarAparelho = () => pedir('ponte/convite', {});
 export const removerAparelho = id => pedir('ponte/remover', {id});
+export const abrirNoTablet = d => pedir('abrir', d);
+export const buscarLoja = q => pedir('loja/buscar', {q});
+export const instalarDaLoja = id => pedir('loja/instalar', {id});
+export const estadoDaLoja = () => pedir('loja/estado');
+export const buscarImagens = q => pedir('imagens/buscar', {q});
+export const baixarImagem = async id => (await pedir('imagens/baixar', {id})).imagem;
+export const usarWifi = ligado => pedir('wifi', {ligado});
 export const mudarSenha = (atual, nova) => pedir('senha', {atual, nova});
 export async function capturarTela() {
   const r = await fetch(BASE + 'captura');

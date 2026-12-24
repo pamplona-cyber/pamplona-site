@@ -1,0 +1,21 @@
+{
+  "id": "fundo-do-mar",
+  "nome": "Fundo do mar",
+  "cores": {
+    "fundo": "#BFE3EA",
+    "cartao": "#F4FCFC",
+    "texto": "#143A4C",
+    "destaque": "#C75B3C"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

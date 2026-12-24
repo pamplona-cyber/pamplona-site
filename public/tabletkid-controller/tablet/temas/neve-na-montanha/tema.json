@@ -1,0 +1,21 @@
+{
+  "id": "neve-na-montanha",
+  "nome": "Neve na montanha",
+  "cores": {
+    "fundo": "#D8E9F6",
+    "cartao": "#FFFFFF",
+    "texto": "#1E3550",
+    "destaque": "#C5413A"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}
