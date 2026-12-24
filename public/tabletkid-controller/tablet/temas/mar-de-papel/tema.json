@@ -1,0 +1,21 @@
+{
+  "id": "mar-de-papel",
+  "nome": "Mar de papel",
+  "cores": {
+    "fundo": "#E5F1F5",
+    "cartao": "#FFF9EB",
+    "texto": "#182C4B",
+    "destaque": "#21498B"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

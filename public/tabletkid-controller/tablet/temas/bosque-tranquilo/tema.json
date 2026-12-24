@@ -1,0 +1,21 @@
+{
+  "id": "bosque-tranquilo",
+  "nome": "Bosque tranquilo",
+  "cores": {
+    "fundo": "#EDF2DF",
+    "cartao": "#FFFDF3",
+    "texto": "#253128",
+    "destaque": "#445D41"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

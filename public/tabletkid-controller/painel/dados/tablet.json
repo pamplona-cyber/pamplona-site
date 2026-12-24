@@ -1,0 +1,8 @@
+{
+  "nome": "Tablet de Leo",
+  "conexao": "wifi",
+  "bateria": 78,
+  "livreGb": 11.4,
+  "totalGb": 32,
+  "macEncontrado": true
+}

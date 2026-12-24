@@ -1,0 +1,480 @@
+import * as api from './api.js';
+import {criarPersonalizar} from './personalizar.js';
+
+const telas = {
+  inicio:['Início','inicio'], 'ao-vivo':['Tela ao vivo','tela'], apps:['Apps','apps'],
+  instalar:['Instalar','instalar'], jogos:['Meus jogos','jogos'], personalizar:['Personalizar','paleta'],
+  ajustes:['Ajustes','ajustes'], 'primeiro-uso':['Primeiro uso','externo']
+};
+const main = document.querySelector('#conteudo');
+const dialogo = document.querySelector('#dialogo');
+const nav = document.querySelector('#navegacao');
+const aviso = document.querySelector('#mensagem');
+const clone = value => JSON.parse(JSON.stringify(value));
+const html = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const slug = value => /^[a-z0-9-]+$/.test(value || '') ? value : 'apps';
+const ico = id => '<span class="ico" aria-hidden="true" style="--icone:url(../compartilhado/icones/'+slug(id)+'.svg)"></span>';
+const btn = (label, action, {icon, cls='', value='', disabled=false, glyph=false, pressed, title, accessibleName}={}) =>
+  '<button type="button" class="btn '+cls+(glyph?' icone':'')+'" data-action="'+action+'"'+
+  (value!==''?' data-value="'+html(value)+'"':'')+(disabled?' disabled':'')+
+  (pressed===undefined?'':' aria-pressed="'+pressed+'"')+(glyph||accessibleName?' aria-label="'+html(accessibleName||label)+'"':'')+
+  (title?' title="'+html(title)+'"':'')+'>'+(icon?ico(icon):'')+(glyph?'':html(label))+'</button>';
+const link = (label, route, icon, cls='btn') => '<a class="'+cls+'" href="#'+route+'">'+ico(icon)+html(label)+(cls==='atalho'?ico('seta-direita'):'')+'</a>';
+const tag = (label, type='offline', icon) => '<span class="pilula '+type+'">'+(icon?ico(icon):'')+html(label)+'</span>';
+const heading = (title, text, actions='') => '<header class="titulo"><div><h1>'+title+'</h1><p>'+text+'</p></div>'+(actions?'<div class="acoes">'+actions+'</div>':'')+'</header>';
+const icoApp = a => a.icone.startsWith('/api/') ? '<img class="icone-real" src="'+html(a.icone)+'" alt="" width="56" height="56">' : ico(a.icone);
+const field = (label, control) => '<label class="campo"><span>'+label+'</span>'+control+'</label>';
+const opt = (value,label,current) => '<option value="'+html(value)+'"'+(value===current?' selected':'')+'>'+html(label)+'</option>';
+const asset = (id,file) => '../tablet/temas/'+slug(id)+'/'+encodeURIComponent(file);
+const nfmt = new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1});
+const estado = {
+  tablet:null, apps:[], jogos:[], temas:[],
+  busca:'', grupo:'', arrastando:null, upload:{}, passo:0,
+  espelho:{ativo:false,orientacao:'deitado',ampliada:false}, carregando:true
+};
+const modoSistema = matchMedia('(prefers-color-scheme: dark)');
+let modo = localStorage.getItem('tablekids-v1:modo') || 'sistema';
+let timer;
+let tarefa = false;
+let operacaoDialogo;
+main.classList.add('conteudo');
+
+function rota() {
+  const id = location.hash.slice(1);
+  return Object.hasOwn(telas,id) ? id : 'inicio';
+}
+function conexao() {
+  if (!estado.tablet) return ['Carregando','offline','tela'];
+  if (!estado.tablet.macEncontrado) return ['Mac não encontrado','atencao','wifi'];
+  if (estado.tablet.conexao === 'desconectado') return ['Desconectado','offline','tela'];
+  return estado.tablet.conexao === 'cabo' ? ['Conectado por cabo','sucesso','cabo'] : ['Conectado por Wi-Fi','sucesso','wifi'];
+}
+const conectado = () => !!estado.tablet?.macEncontrado && estado.tablet.conexao !== 'desconectado';
+function atualizarModo() {
+  document.documentElement.dataset.modo = modo==='sistema' ? (modoSistema.matches?'escuro':'claro') : modo;
+}
+function escreverAviso(texto) {
+  clearTimeout(timer);
+  aviso.textContent = texto;
+  timer = setTimeout(() => { aviso.textContent = ''; }, 3600);
+}
+function cabecalho() {
+  document.querySelector('#topo').innerHTML =
+    '<a href="#inicio" class="brand"><img src="../marca/favicon.svg" alt="" width="56" height="56"><b>Tablekids <small>Controller</small></b></a>'+
+    '<div class="topo-acao">'+tag(...conexao())+btn('Abrir menu','menu',{icon:'menu',glyph:true}).replace('<button ','<button id="menu-mobile" aria-controls="navegacao" aria-expanded="'+(nav.dataset.aberto==='true')+'" ')+ '</div>';
+  nav.innerHTML = Object.entries(telas).map(([id,[label,icon]]) =>
+    '<a class="link" href="#'+id+'"'+(rota()===id?' aria-current="page"':'')+'>'+ico(icon)+label+'</a>').join('');
+}
+
+function card(title, body, suffix='', className='') {
+  return '<section class="card'+(className?' '+className:'')+'"><header><h2>'+title+'</h2>'+suffix+'</header>'+body+'</section>';
+}
+function alertaConexao() {
+  if (conectado()) return '';
+  return '<div class="aviso atencao" role="status">'+ico('wifi')+
+    '<span>'+(!estado.tablet.macEncontrado?'Mac não encontrado. Deixe o Mac ligado e na mesma rede Wi-Fi.':'Tablet desconectado. Revise a conexão por cabo ou Wi-Fi.')+'</span>'+
+    link('Ajustes','ajustes','ajustes')+'</div>';
+}
+function inicio() {
+  const {tablet}=estado;
+  const estat = (label,value,icon)=>'<div class="estat">'+ico(icon)+'<div><strong>'+html(value)+'</strong><small>'+label+'</small></div></div>';
+  return heading('Início','Acompanhe o tablet e escolha o que aparece na tela da criança.')+alertaConexao()+
+    (api.demonstracao?'<p class="aviso" role="status">'+ico('olho')+'<span>Versão de demonstração. Os dados são de exemplo e nada aqui muda um tablet de verdade.</span></p>':'')+
+    '<div class="painel-grade">'+card('Visão do tablet',
+      '<div class="estatisticas">'+estat('Bateria',conectado()?tablet.bateria+'%':'—','bateria')+
+      estat('Espaço livre',conectado()?nfmt.format(tablet.livreGb)+' GB':'—','espaco')+'</div>'+
+      (conectado()&&!api.demonstracao?'<img class="tela-agora" src="/api/captura?'+Date.now()+'" alt="Tela do tablet agora">':''),tag(tablet.nome,'offline','tela'))+
+    card('Atalhos','<div class="atalhos">'+[['Tela ao vivo','ao-vivo','tela'],['Gerenciar apps','apps','apps'],['Personalizar','personalizar','paleta'],
+    ['Instalar APK','instalar','instalar'],['Meus jogos','jogos','jogos']].map(row=>link(...row,'atalho')).join('')+'</div>')+'</div>';
+}
+
+function aoVivo() {
+  const s=estado.espelho;
+  return heading('Tela ao vivo','Acompanhe o tablet e envie comandos pela tela.')+alertaConexao()+
+    card('Espelho do tablet',
+      '<div class="espelho '+(s.orientacao==='em-pe'?'em-pe ':'')+(s.ampliada?'gigante':'')+'" data-action="toque" data-field="visor">'+
+      '<div id="espelho-feed" class="espelho-feed" data-field="espelho-feed"></div>'+
+      '<div class="espelho-copia" id="espelho-copia">'+ico('tela')+'<p>'+ (s.ativo?'Abrindo a imagem do tablet…':'Espelho parado')+'</p>'+
+      '<small class="espelho-tema">'+(s.ativo?'Pode levar alguns segundos.':'Toque em Iniciar espelho.')+'</small></div>'+
+      btn('Fechar tela cheia','ampliar',{icon:'fechar',glyph:true,cls:'sair-ampliada'})+'</div>'+
+      '<div class="espelho-controls acoes">'+
+      btn(s.ativo?'Parar espelho':'Iniciar espelho','espelho',{icon:'tela',cls:'primario',disabled:!conectado()})+
+      btn('Voltar','comando',{icon:'seta-esquerda',value:'voltar',disabled:!s.ativo})+
+      btn('Início','comando',{icon:'inicio',value:'inicio',disabled:!s.ativo})+
+      btn('Girar','girar',{icon:'girar',disabled:!s.ativo})+
+      btn('Captura','capturar',{icon:'camera',disabled:!s.ativo})+
+      btn('Tela cheia','ampliar',{icon:'expandir',disabled:!s.ativo})+'</div>',
+      tag(s.ativo?'Espelho iniciado':'Espelho parado',s.ativo?'sucesso':'offline'));
+}
+function filtrarApps() {
+  const termo=estado.busca.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  return estado.apps.filter(app=>
+    (!estado.grupo || estado.grupo===app.categoria) &&
+    app.nome.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(termo));
+}
+function linhasApps() {
+  const apps=filtrarApps();
+  if (!apps.length) return '<p class="vazio" role="status">'+(estado.apps.length?'Nenhum app corresponde à busca.':'Ainda não há apps instalados.')+'</p>';
+  return '<ul class="app-lista">'+apps.map(app=>{
+    const i=estado.apps.indexOf(app);
+    const ativo=conectado();
+    return '<li class="app-item" draggable="'+ativo+'" data-arrastar="'+html(app.id)+'">'+
+      '<span class="app-icone">'+icoApp(app)+'</span><div class="meta"><strong>'+html(app.nome)+'</strong><small>'+
+      html(app.categoria)+' · '+nfmt.format(app.tamanhoMb)+' MB</small></div><div class="acoes">'+
+      btn(app.visivel?'Visível':'Oculto','visibilidade',{icon:'olho',value:app.id,pressed:app.visivel,disabled:!ativo,accessibleName:(app.visivel?'Visível':'Oculto')+': '+app.nome})+
+      btn('Subir '+app.nome,'ordem',{icon:'seta-cima',value:app.id+':-1',glyph:true,disabled:!ativo||i===0})+
+      btn('Descer '+app.nome,'ordem',{icon:'seta-baixo',value:app.id+':1',glyph:true,disabled:!ativo||i===estado.apps.length-1})+
+      btn('Agrupar '+app.nome,'agrupar',{icon:'caixa',value:app.id,glyph:true,disabled:!ativo})+
+      btn('Remover '+app.nome,'remover',{icon:'menos',value:app.id,glyph:true,disabled:!ativo})+'</div></li>';
+  }).join('')+'</ul>';
+}
+function apps() {
+  const grupos=[...new Set(estado.apps.map(item=>item.categoria))];
+  return heading('Apps','Escolha o que aparece na tela do '+html(estado.tablet.crianca)+' e em que ordem.',link('Instalar APK','instalar','instalar','btn primario'))+alertaConexao()+
+    card('Apps do tablet',
+      '<div class="ferramentas">'+field('Buscar por nome','<input type="search" data-field="busca" value="'+html(estado.busca)+'" placeholder="Nome do app">')+
+      field('Categoria','<select data-field="grupo">'+opt('','Todas as categorias',estado.grupo)+grupos.map(g=>opt(g,g,estado.grupo)).join('')+'</select>')+
+      tag(estado.apps.filter(item=>item.visivel).length+' visíveis','sucesso','olho')+'</div>'+
+      '<div id="lista-apps">'+linhasApps()+'</div>',tag(estado.apps.length+' instalados'));
+}
+function instalar() {
+  const u=estado.upload;
+  const detail = u.status==='enviando' ?
+    '<label>Instalando '+html(u.nome)+' <progress class="progress" data-field="progresso" max="100" value="'+u.perc+'">'+u.perc+'%</progress></label>'
+    : u.status ? '<div class="aviso '+(u.status==='erro'?'erro':'sucesso')+'" role="'+(u.status==='erro'?'alert':'status')+'">'+ico(u.status==='erro'?'fechar':'check')+
+      html(u.mensagem)+(u.status==='sucesso'?link('Ver em Apps','apps','apps'):'')+'</div>' : '';
+  return heading('Instalar','Escolha um APK para instalar no tablet.')+alertaConexao()+
+    card('Arquivo APK',detail+'<div class="upload" id="area-apk">'+ico('instalar')+
+      '<h3>Selecione um APK</h3><p class="muted">No Mac, você também pode arrastar o arquivo para cá.</p>'+
+      '<input data-field="apk" aria-label="Arquivo APK" id="arquivo-apk" class="so-leitor" type="file" accept=".apk,application/vnd.android.package-archive"'+(!conectado()||u.status==='enviando'?' disabled':'')+'>'+
+      btn('Escolher arquivo','arquivo',{cls:'primario',disabled:!conectado()||u.status==='enviando'})+'</div>');
+}
+function jogos() {
+  return heading('Meus jogos','Teste os jogos no navegador e envie os seus preferidos para o tablet.')+alertaConexao()+
+    (estado.jogos.length?'<div class="jogos-grade">'+estado.jogos.map(jogo=>'<article class="card jogo">'+
+    '<div class="capa-jogo" data-capa="'+slug(jogo.id)+'">'+ico(jogo.icone)+'</div><div><h2>'+html(jogo.nome)+'</h2>'+
+    '<p>Versão '+html(jogo.versao)+'</p><p>'+html(jogo.descricao)+'</p></div><div class="acoes">'+
+    btn('Testar aqui','testar',{value:jogo.id})+
+    (jogo.enviado?tag('Enviado','sucesso','check'):btn('Enviar','jogo-enviar',{value:jogo.id,cls:'primario',disabled:!conectado()}))+
+    '</div></article>').join('')+'</div>':'<p class="vazio">Os jogos feitos por vocês vão aparecer aqui. O primeiro será o do ônibus.</p>');
+}
+function ajustes() {
+  const s=estado.tablet;
+  const current=!s.macEncontrado?'sem-mac':s.conexao;
+  return heading('Ajustes','Configure a conexão e o acesso da família.')+alertaConexao()+
+    '<div class="painel-grade"><div class="pilha">'+
+    card('Conexão','<p class="muted">'+html(s.aviso||'O tablet está pronto para receber mudanças.')+'</p>',tag(...conexao()))+
+    card('Tela da criança','<p class="muted">'+(s.casaAtiva?'O tablet abre direto na tela com ícones grandes.':'O tablet está usando a tela de fábrica.')+'</p><p class="acoes">'+
+      btn(s.casaAtiva?'Voltar à tela de fábrica':'Usar a tela da criança','casa',{value:s.casaAtiva?'0':'1',cls:s.casaAtiva?'':'primario',disabled:!conectado()})+'</p>',tag(s.casaAtiva?'Em uso':'Desligada',s.casaAtiva?'sucesso':'offline'))+
+    card('Acesso dos responsáveis','<form class="form" data-action="pin"><div class="duas">'+
+      (s.temSenha?field('Senha atual','<input name="atual" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" autocomplete="current-password" required>'):'')+
+      field('Nova senha, de 4 a 8 números','<input name="nova" type="password" inputmode="numeric" minlength="4" maxlength="8" pattern="[0-9]{4,8}" autocomplete="new-password" required>')+
+      '</div><div><button class="btn primario" type="submit"'+(conectado()?'':' disabled')+'>Salvar senha</button></div><p role="status" id="retorno-pin"></p></form>')+
+    '</div><div class="pilha">'+card('Aparência do painel',field('Modo de cor','<select data-field="modo">'+
+      [['sistema','Usar configuração do sistema'],['claro','Claro'],['escuro','Escuro']].map(e=>opt(...e,modo)).join('')+'</select>'))+
+    card('Google Family Link','<p class="muted">Gerencie as regras da conta Google da criança.</p><p class="acoes"><a class="btn" href="https://families.google.com/familylink/" target="_blank" rel="noopener">'+ico('externo')+'Abrir Family Link</a></p>')+
+    '</div></div>';
+}
+const passos=[
+  ['Ligue o Mac e o tablet','Mantenha os dois ligados durante a preparação.'],
+  ['Conecte o tablet','Use o cabo USB ou conecte o tablet e o Mac à mesma rede Wi-Fi.'],
+  ['Abra o painel no iPhone','Na mesma rede Wi-Fi, abra no Safari o endereço do painel fornecido pelo Mac. O Mac deve permanecer ligado.'],
+  ['Escolha os apps visíveis','Use a tela Apps para escolher o que aparece e em que ordem.']
+];
+function primeiroUso() {
+  const p=estado.passo;
+  return heading('Primeiro uso','Prepare o tablet em quatro passos.')+
+    '<div class="card passo"><p class="muted">Passo '+(p+1)+' de '+passos.length+'</p><h2>'+passos[p][0]+'</h2><p>'+passos[p][1]+'</p><div class="acoes">'+
+    btn('Anterior','passo',{value:p-1,icon:'seta-esquerda',disabled:p===0})+
+    (p===passos.length-1?link('Ir para Apps','apps','apps','btn primario'):btn('Próximo','passo',{value:p+1,icon:'seta-direita',cls:'primario'}))+'</div></div>';
+}
+const estudio=criarPersonalizar({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}});
+const views={inicio,'ao-vivo':aoVivo,apps,instalar,jogos,personalizar:estudio.view,ajustes,'primeiro-uso':primeiroUso};
+function render({focus,reset=false}={}) {
+  const id=rota();
+  const existingFeed=main.querySelector('#espelho-feed');
+  if (reset) window.scrollTo(0,0);
+  document.title=telas[id][0]+' · Tablekids Controller';
+  cabecalho();
+  main.setAttribute('aria-busy',String(estado.carregando));
+  main.innerHTML = estado.carregando ? '<p class="carregando" role="status">Carregando painel…</p>' :
+    estado.erro ? heading('Painel indisponível','Não foi possível carregar os dados.')+
+    '<p class="aviso erro" role="alert">'+html(estado.erro)+'</p>'+btn('Tentar de novo','recarregar',{cls:'primario'}) : views[id]();
+  if (id==='ao-vivo'&&estado.espelho.ativo&&existingFeed) main.querySelector('#espelho-feed')?.replaceWith(existingFeed);
+  if (focus==='main') main.focus({preventScroll:true});
+  if (focus && focus!=='main') main.querySelector(focus)?.focus({preventScroll:true});
+}
+async function carregar() {
+  estado.carregando=true;
+  estado.erro='';
+  render();
+  try {
+    [estado.tablet,estado.apps,estado.jogos,estado.temas]=await Promise.all([api.obterTablet(),api.listarApps(),api.listarJogos(),api.listarTemas()]);
+    await estudio.carregar();
+  } catch(error) { estado.erro=error.message; }
+  estado.carregando=false;
+  render();
+}
+function abrirDialogo(title, content, action, label='Confirmar') {
+  operacaoDialogo=action;
+  dialogo.innerHTML='<form data-action="dialogo"><h2 id="titulo-dialogo">'+html(title)+'</h2>'+content+
+    '<p id="retorno-dialogo" role="alert"></p><div class="acoes">'+btn(action?'Cancelar':'Fechar','dialogo-fechar')+
+    (action?'<button class="btn primario" type="submit">'+html(label)+'</button>':'')+'</div></form>';
+  dialogo.showModal();
+}
+const atualizaApps = async (promessa, mensagem, focus) => {
+  estado.apps=await promessa;
+  if(estado.grupo&&!estado.apps.some(app=>app.categoria===estado.grupo)) estado.grupo='';
+  render({focus});
+  if (mensagem) escreverAviso(mensagem);
+};
+const appPorId=id=>estado.apps.find(app=>app.id===id);
+
+async function arquivo(file) {
+  if (!file || !conectado() || estado.upload.status==='enviando') return;
+  estado.upload={status:'enviando',nome:file.name,perc:0};
+  render();
+  try {
+    const app=await api.instalarApk(file, value=>{
+      estado.upload.perc=value;
+      const progress=main.querySelector('progress');
+      if(progress) { progress.value=value; progress.textContent=value+'%'; }
+    });
+    estado.apps=await api.listarApps();
+    estado.upload={status:'sucesso',mensagem:'Instalação concluída. '+app.nome+' está em Apps e foi mantido oculto.'};
+  } catch(error) { estado.upload={status:'erro',mensagem:error.message}; }
+  if (rota()==='instalar') render({focus:'[data-action="arquivo"]'});
+}
+
+async function mudarOrdem(id,to) {
+  const ids=estado.apps.map(app=>app.id);
+  const at=ids.indexOf(id);
+  if (at<0 || to<0 || to>=ids.length || at===to) return;
+  ids.splice(at,1);
+  ids.splice(to,0,id);
+  await atualizaApps(api.reordenarApps(ids),'Ordem atualizada.','[data-action="visibilidade"][data-value="'+CSS.escape(id)+'"]');
+}
+const actions={
+  menu() {
+    const open=nav.dataset.aberto!=='true';
+    nav.dataset.aberto=String(open);
+    document.querySelector('#menu-mobile').setAttribute('aria-expanded',String(open));
+    if(open) nav.querySelector('[aria-current]')?.focus();
+  },
+  recarregar:carregar,
+  async casa(valor) { estado.tablet={...estado.tablet,...await api.usarTelaDaCrianca(valor==='1')}; render({focus:'[data-action="casa"]'}); escreverAviso(valor==='1'?'Tela da criança ligada.':'Tela de fábrica de volta.'); },
+  async espelho() {
+    const s=estado.espelho;
+    if(s.ativo) {
+      estado.espelho={...s,...await api.pararEspelho(),ampliada:false};
+    } else {
+      estado.espelho={...s,...await api.iniciarEspelho()};
+    }
+    render({focus:'[data-action="espelho"]'});
+    if(estado.espelho.ativo) api.montarEspelho(main.querySelector('#espelho-feed'),motivo=>{ estado.espelho.ativo=false; render(); escreverAviso(motivo); });
+  },
+  async comando(valor) { await api.enviarComando(valor); escreverAviso('Comando enviado: '+(valor==='inicio'?'início':valor)+'.'); },
+  async toque(value,elem,event) {
+    if (!estado.espelho.ativo || event.target.closest('button')) return;
+    const media=elem.querySelector('video,canvas,img');
+    const r=elem.getBoundingClientRect();
+    const w=media?.videoWidth || media?.naturalWidth || media?.width || (estado.espelho.orientacao==='em-pe'?600:1024);
+    const h=media?.videoHeight || media?.naturalHeight || media?.height || (estado.espelho.orientacao==='em-pe'?1024:600);
+    const scale=Math.min(r.width/w,r.height/h);
+    const x=(event.clientX-(r.left+(r.width-w*scale)/2))/(w*scale);
+    const y=(event.clientY-(r.top+(r.height-h*scale)/2))/(h*scale);
+    if (x<0||x>1||y<0||y>1) return;
+    await api.enviarComando('toque',{x,y});
+    escreverAviso('Toque enviado.');
+  },
+  async girar() {
+    await api.enviarComando('girar');
+  },
+  async capturar() {
+    const blob=await api.capturarTela();
+    const url=URL.createObjectURL(blob);
+    const anchor=document.createElement('a');
+    anchor.href=url;
+    anchor.download='tablekids-captura.'+(blob.type==='image/png'?'png':'svg');
+    anchor.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    escreverAviso('Captura salva.');
+  },
+  ampliar() {
+    estado.espelho.ampliada=!estado.espelho.ampliada;
+    const visor=main.querySelector('[data-field="visor"]');
+    visor.classList.toggle('gigante',estado.espelho.ampliada);
+    (estado.espelho.ampliada?visor.querySelector('button'):main.querySelector('.espelho-controls [data-action="ampliar"]')).focus();
+  },
+  visibilidade(id) {
+    const app=appPorId(id);
+    return atualizaApps(api.mudarVisibilidade(id,!app.visivel),'Visibilidade atualizada.','[data-action="visibilidade"][data-value="'+CSS.escape(id)+'"]');
+  },
+  ordem(value) {
+    const [id,direction]=value.split(':');
+    return mudarOrdem(id,estado.apps.findIndex(item=>item.id===id)+Number(direction));
+  },
+  agrupar(id) {
+    const app=appPorId(id);
+    const grupos=[...new Set(estado.apps.map(item=>item.categoria))];
+    abrirDialogo('Categoria de '+app.nome,
+      field('Nome da categoria','<input name="categoria" value="'+html(app.categoria)+'" list="categorias" maxlength="40" required autofocus>')+
+      '<datalist id="categorias">'+grupos.map(g=>'<option value="'+html(g)+'">').join('')+'</datalist>',
+      form=>atualizaApps(api.salvarCategorias([{id,categoria:form.get('categoria')}]),'Categoria atualizada.'),'Salvar');
+  },
+  remover(id) {
+    abrirDialogo('Remover '+appPorId(id).nome+'?',
+      '<p>O app e o progresso salvo nele serão apagados do tablet. Para só esconder, use Oculto.</p>',
+      ()=>atualizaApps(api.desinstalarApp(id),'App removido.','[data-field="busca"]'),'Remover app');
+  },
+  arquivo() { document.querySelector('#arquivo-apk').click(); },
+  async testar(id) {
+    const jogo=await api.testarJogo(id);
+    const opcoes=[...new Set(['planeta','folha','quebra-cabeca',jogo.icone])];
+    const nomes={planeta:'Planeta',folha:'Folha','quebra-cabeca':'Peça'};
+    abrirDialogo(jogo.nome,'<p>Teste de capa. Escolha o símbolo que aparece nesta capa.</p><div class="capa-jogo">'+ico(jogo.icone)+'</div>'+
+      '<div class="acoes">'+opcoes.map(icon=>btn(nomes[icon]||icon,'palpite',{icon,value:icon===jogo.icone?'certo':'tentar'})).join('')+
+      '</div><p id="retorno-jogo" role="status"></p>');
+  },
+  palpite(value) { document.querySelector('#retorno-jogo').textContent=value==='certo'?'Você encontrou o símbolo.':'Olhe a capa e tente de novo.'; },
+  async 'jogo-enviar'(id) {
+    await api.enviarJogo(id);
+    [estado.apps,estado.jogos]=await Promise.all([api.listarApps(),api.listarJogos()]);
+    render({focus:'main'});
+    escreverAviso('Jogo enviado ao tablet.');
+  },
+  passo(value) { estado.passo=Number(value); render({focus:'main'}); },
+  'dialogo-fechar'() { dialogo.close(); },
+  ...estudio.actions
+};
+
+document.addEventListener('click',async event=>{
+  const target=event.target.closest('[data-action]');
+  if(!target||target.tagName==='FORM'||target.disabled||tarefa) return;
+  const action=actions[target.dataset.action];
+  if(!action) return;
+  tarefa=true;
+  try { await action(target.dataset.value,target,event); }
+  catch(error) { escreverAviso(error.message); }
+  finally { tarefa=false; }
+});
+document.addEventListener('input',event=>{
+  const input=event.target;
+  const key=input.dataset.field;
+  if(key==='busca') {
+    estado.busca=input.value;
+    document.querySelector('#lista-apps').innerHTML=linhasApps();
+  }
+  if(['range','color'].includes(input.type)) estudio.mexer(input);
+});
+document.addEventListener('change',async event=>{
+  const input=event.target;
+  const key=input.dataset.field;
+  if(!key) return;
+  try {
+    if(key==='apk') { await arquivo(input.files[0]); return; }
+    if(key==='modo') { modo=input.value; localStorage.setItem('tablekids-v1:modo',modo); atualizarModo(); }
+    if(key==='grupo') { estado.grupo=input.value; document.querySelector('#lista-apps').innerHTML=linhasApps(); }
+    if(key==='conexao') {
+      input.disabled=true;
+      try { estado.tablet=await api.atualizarConexao(input.value); }
+      finally { render({focus:'[data-field="conexao"]'}); }
+    }
+    if(key==='p-foto') await estudio.escolherFoto(input);
+    else if(!['range','color'].includes(input.type)) estudio.mexer(input);
+  } catch(error) { escreverAviso(error.message); }
+});
+document.addEventListener('submit',async event=>{
+  const form=event.target;
+  const action=form.dataset.action;
+  if(!['pin','dialogo'].includes(action)) return;
+  event.preventDefault();
+  if(tarefa) return;
+  tarefa=true;
+  const submit=event.submitter;
+  if(submit) submit.disabled=true;
+  const formData=new FormData(form);
+  try {
+    if(action==='dialogo'&&operacaoDialogo) { await operacaoDialogo(formData); dialogo.close(); }
+    if(action==='pin') {
+      await api.mudarSenha(formData.get('atual')||'',formData.get('nova'));
+      estado.tablet=await api.obterTablet();
+      render();
+      document.querySelector('#retorno-pin').textContent='Senha salva e enviada ao tablet.';
+    }
+  } catch(error) { document.querySelector(action==='pin'?'#retorno-pin':'#retorno-dialogo').textContent=error.message; }
+  finally { tarefa=false; if(submit) submit.disabled=false; }
+});
+document.addEventListener('dragstart',event=>{
+  const item=event.target.closest('[data-arrastar]');
+  if(!item||!conectado()) return;
+  estado.arrastando=item.dataset.arrastar;
+  event.dataTransfer.effectAllowed='move';
+  event.dataTransfer.setData('text/plain',estado.arrastando);
+});
+document.addEventListener('dragover',event=>{
+  const item=event.target.closest('[data-arrastar],#area-apk');
+  if(!item) return;
+  event.preventDefault();
+  if((estado.arrastando||item.id==='area-apk')&&conectado()) item.classList.add(item.id==='area-apk'?'arrastando':'marcado');
+});
+document.addEventListener('dragleave',event=>{
+  const item=event.target.closest('[data-arrastar],#area-apk');
+  if(item&&!item.contains(event.relatedTarget)) item.classList.remove('marcado','arrastando');
+});
+document.addEventListener('dragend',()=>{ estado.arrastando=null; });
+document.addEventListener('drop',async event=>{
+  const item=event.target.closest('[data-arrastar],#area-apk');
+  if(!item) return;
+  event.preventDefault();
+  item.classList.remove('marcado','arrastando');
+  try {
+    if(item.id==='area-apk') await arquivo(event.dataTransfer.files[0]);
+    else if(estado.arrastando&&conectado()) await mudarOrdem(estado.arrastando,estado.apps.findIndex(app=>app.id===item.dataset.arrastar));
+  } catch(error) { escreverAviso(error.message); }
+  finally { estado.arrastando=null; }
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&estado.espelho.ampliada) actions.ampliar();
+  if(event.key==='Escape'&&nav.dataset.aberto==='true') {
+    actions.menu();
+    document.querySelector('#menu-mobile').focus();
+  }
+});
+document.querySelector('.skip').addEventListener('click',event=>{
+  event.preventDefault();
+  main.focus();
+});
+window.addEventListener('hashchange',()=>{
+  if(location.hash==='#conteudo') return;
+  if(rota()!=='ao-vivo'&&estado.espelho.ativo) {
+    estado.espelho={ativo:false,orientacao:'deitado',ampliada:false};
+    api.pararEspelho().catch(error=>escreverAviso(error.message));
+  }
+  nav.dataset.aberto='false';
+  render({focus:'main',reset:true});
+});
+window.addEventListener('storage',async event=>{
+  if(!['tablekids-v1:apps','tablekids-v1:config'].includes(event.key)||estado.carregando||estado.erro) return;
+  try {
+    [estado.tablet,estado.apps]=await Promise.all([api.obterTablet(),api.listarApps()]);
+    if(!['instalar','ao-vivo'].includes(rota())&&!dialogo.open) render();
+  } catch(error) { escreverAviso(error.message); }
+});
+modoSistema.addEventListener('change',atualizarModo);
+atualizarModo();
+carregar();
+
+// A imagem vem com o tamanho real da tela: o visor acompanha quando o tablet gira.
+document.addEventListener('tamanho',event=>{
+  estado.espelho.orientacao=event.detail.w>event.detail.h?'deitado':'em-pe';
+  main.querySelector('.espelho')?.classList.toggle('em-pe',estado.espelho.orientacao==='em-pe');
+});
+// Percebe quando o cabo sai ou volta.
+setInterval(async()=>{
+  if(document.hidden||tarefa||dialogo.open||estado.carregando||estado.erro||estado.upload.status==='enviando') return;
+  const antes=estado.tablet.conexao+estado.tablet.macEncontrado, agora=await api.obterTablet();
+  if(tarefa) return;
+  estado.tablet=agora;
+  if(antes!==agora.conexao+agora.macEncontrado) carregar();
+},8000);

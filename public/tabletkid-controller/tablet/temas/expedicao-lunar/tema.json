@@ -1,0 +1,21 @@
+{
+  "id": "expedicao-lunar",
+  "nome": "Expedição lunar",
+  "cores": {
+    "fundo": "#E2DEF3",
+    "cartao": "#FBF6F0",
+    "texto": "#28213E",
+    "destaque": "#5E507C"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "quadrado",
+    "mostrarNome": true
+  },
+  "som": false
+}
