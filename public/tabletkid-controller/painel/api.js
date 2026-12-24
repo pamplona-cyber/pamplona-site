@@ -68,7 +68,10 @@ export const estadoDaLoja = () => pedir('loja/estado');
 export const buscarImagens = q => pedir('imagens/buscar', {q});
 export const baixarImagem = async id => (await pedir('imagens/baixar', {id})).imagem;
 export const usarWifi = ligado => pedir('wifi', {ligado});
-export const mudarSenha = (atual, nova) => pedir('senha', {atual, nova});
+export const salvarSenha = d => pedir('senha', d);
+export const verTempo = () => pedir('tempo');
+export const salvarTempo = d => pedir('tempo', d);
+export const tempoAcao = (acao, minutos = 0) => pedir('tempo/acao', {acao, minutos});
 export async function capturarTela() {
   const r = await fetch(BASE + 'captura');
   if (!r.ok) throw new Error((await r.json()).erro);

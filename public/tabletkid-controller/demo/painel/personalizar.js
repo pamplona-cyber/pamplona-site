@@ -3,7 +3,7 @@ export const PADRAO = {
   tamanho:132, formato:'original', nomes:true, posicao:'centro', navegacao:'paginas', animacao:'suave',
   papel:{tipo:'fabrica',tema:''}, corTexto:'#ffffff', corCartao:'#ffffff', widgets:[], personagem:'expedicao-lunar', grupos:[]
 };
-const WIDGETS = [['saudacao','Saudação com o nome'],['relogio','Relógio'],['data','Data'],['bateria','Bateria'],['personagem','Personagem']];
+const WIDGETS = [['saudacao','Saudação com o nome'],['relogio','Relógio'],['data','Data'],['bateria','Bateria'],['personagem','Personagem'],['tempo','Tempo restante']];
 const ANIMACOES = [['suave','Deslizar suave'],['pular','Pular'],['zoom','Aproximar'],['nenhuma','Sem animação']];
 const copia = v => JSON.parse(JSON.stringify(v));
 
@@ -68,7 +68,7 @@ export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDial
     const texto=[tem('saudacao')&&'<b>Olá, '+html(estado.tablet.crianca)+'!</b>',tem('data')&&'<span>'+agora.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})+'</span>'].filter(Boolean).join('');
     return '<div class="pt-tela '+lado+(claro(v.corTexto)?' sombra':'')+'" style="width:'+W+'px;height:'+H+'px;color:'+v.corTexto+';background-image:url(&quot;'+html(fundo(lado))+'&quot;)">'+
       (v.widgets.length?'<div class="pt-widgets">'+(tem('personagem')?'<img src="'+asset(v.personagem,'personagem.svg')+'" alt="">':'')+(texto?'<div>'+texto+'</div>':'')+
-        (tem('relogio')?'<strong>'+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</strong>':'')+(tem('bateria')?'<em>'+ico('bateria')+(estado.tablet.bateria||0)+'%</em>':'')+'</div>':'')+
+        (tem('relogio')?'<strong>'+agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'</strong>':'')+(tem('bateria')?'<em>'+ico('bateria')+(estado.tablet.bateria||0)+'%</em>':'')+(tem('tempo')?'<em>⏳ 1h20</em>':'')+'</div>':'')+
       '<div class="pt-area '+v.posicao+(v.navegacao==='rolagem'?' rola':'')+'" style="top:'+g.topo+'px;bottom:'+(lado==='em-pe'&&g.paginas>1?132:16)+'px"><div class="pt-grade '+(entra?'entra-'+v.animacao:'')+'" style="grid-template-columns:repeat('+Math.min(g.colunas,Math.max(1,todos.length))+','+g.cw+'px);grid-auto-rows:'+g.ch+'px;--s:'+s+'px">'+
       todos.slice(pagina*g.cabe,(pagina+1)*g.cabe).map((i,k)=>'<div class="pt-item" style="--k:'+k+'">'+figura(i)+(v.nomes?'<span class="pt-nome">'+html(i.grupo?i.grupo.nome:i.app.nome)+'</span>':'')+'</div>').join('')+'</div></div>'+
       (pagina>0?'<button type="button" class="pt-seta ini" data-action="p-pagina" data-value="-1" aria-label="Página anterior">‹</button>':'')+

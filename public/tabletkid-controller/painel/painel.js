@@ -1,9 +1,12 @@
 import * as api from './api.js';
 import {criarPersonalizar} from './personalizar.js';
+import {criarSenhas} from './senhas.js';
+import {criarTempo} from './tempo.js';
 
 const telas = {
   inicio:['Início','inicio'], 'ao-vivo':['Tela ao vivo','tela'], apps:['Apps','apps'], loja:['Loja','busca'],
   instalar:['Instalar','instalar'], jogos:['Meus jogos','jogos'], personalizar:['Personalizar','paleta'],
+  tempo:['Tempo','relogio'], senhas:['Senhas','cadeado'],
   ajustes:['Ajustes','ajustes'], 'primeiro-uso':['Primeiro uso','externo']
 };
 if (api.podeInstalar===false) delete telas.instalar;
@@ -214,10 +217,7 @@ function ajustes() {
     (api.abrirNoTablet?card('Apps e configurações do tablet','<p class="muted">Abra qualquer coisa do tablet e use por aqui, na Tela ao vivo. No próprio tablet, segure o cadeado por 3 segundos e digite a senha.</p><p class="acoes">'+btn('Configurações do tablet','abrir',{value:'com.android.settings',icon:'ajustes',disabled:!conectado()})+link('Todos os apps','apps','apps')+'</p>'):'')+
     card('Tela da criança','<p class="muted">'+(s.casaAtiva?'O tablet abre direto na tela com ícones grandes.':'O tablet está usando a tela de fábrica.')+'</p><p class="acoes">'+
       btn(s.casaAtiva?'Voltar à tela de fábrica':'Usar a tela da criança','casa',{value:s.casaAtiva?'0':'1',cls:s.casaAtiva?'':'primario',disabled:!conectado()})+'</p>',tag(s.casaAtiva?'Em uso':'Desligada',s.casaAtiva?'sucesso':'offline'))+
-    card('Acesso dos responsáveis','<form class="form" data-action="pin"><div class="duas">'+
-      (s.temSenha?field('Senha atual','<input name="atual" type="password" inputmode="numeric" maxlength="8" pattern="[0-9]{4,8}" autocomplete="current-password" required>'):'')+
-      field('Nova senha, de 4 a 8 números','<input name="nova" type="password" inputmode="numeric" minlength="4" maxlength="8" pattern="[0-9]{4,8}" autocomplete="new-password" required>')+
-      '</div><div><button class="btn primario" type="submit"'+(conectado()?'':' disabled')+'>Salvar senha</button></div><p role="status" id="retorno-pin"></p></form>')+
+    card('Senhas e tempo de uso','<p class="acoes">'+link('Senhas','senhas','cadeado')+link('Tempo','tempo','relogio')+'</p>')+
     '</div><div class="pilha">'+card('Aparência do painel',field('Modo de cor','<select data-field="modo">'+
       [['sistema','Usar configuração do sistema'],['claro','Claro'],['escuro','Escuro']].map(e=>opt(...e,modo)).join('')+'</select>'))+
     card('Google Family Link','<p class="muted">Gerencie as regras da conta Google da criança.</p><p class="acoes"><a class="btn" href="https://families.google.com/familylink/" target="_blank" rel="noopener">'+ico('externo')+'Abrir Family Link</a></p>')+
@@ -237,7 +237,9 @@ function primeiroUso() {
     (p===passos.length-1?link('Ir para Apps','apps','apps','btn primario'):btn('Próximo','passo',{value:p+1,icon:'seta-direita',cls:'primario'}))+'</div></div>';
 }
 const estudio=criarPersonalizar({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}});
-const views={inicio,'ao-vivo':aoVivo,apps,instalar,jogos,personalizar:estudio.view,ajustes,loja,'primeiro-uso':primeiroUso};
+const senhas=criarSenhas({estado,api,conectado,render,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,alertaConexao}});
+const tempo=criarTempo({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,alertaConexao}});
+const views={tempo:tempo.view,senhas:senhas.view,inicio,'ao-vivo':aoVivo,apps,instalar,jogos,personalizar:estudio.view,ajustes,loja,'primeiro-uso':primeiroUso};
 function render({focus,reset=false}={}) {
   const id=rota();
   const existingFeed=main.querySelector('#espelho-feed');
@@ -260,11 +262,12 @@ async function carregar() {
   render();
   try {
     [estado.tablet,estado.apps,estado.jogos,estado.temas]=await Promise.all([api.obterTablet(),api.listarApps(),api.listarJogos(),api.listarTemas()]);
-    await estudio.carregar();
+    await Promise.all([estudio.carregar(),tempo.carregar()]);
     estado.ponte=await api.verPonte?.();
   } catch(error) { estado.erro=error.message; estado.login=!!error.login; }
   estado.carregando=false;
   render();
+  if(estado.tablet) tempo.atualizar();
 }
 function abrirDialogo(title, content, action, label='Confirmar') {
   operacaoDialogo=action;
@@ -335,7 +338,7 @@ const actions={
   async wifi(v) { estado.tablet={...estado.tablet,...await api.usarWifi(v==='1')}; render({focus:'[data-action="wifi"]'}); escreverAviso(v==='1'?'Pronto. Pode tirar o cabo.':'Controle sem cabo desligado.'); },
   abrir(id) { const a=appPorId(id); return mostrarNoTablet({id},(a?a.nome:'Configurações')+' está aberto no tablet.'); },
   async concluir() {
-    estado.aberto=''; await api.enviarComando('inicio');
+    estado.aberto=''; await api.enviarComando('inicio',{fim:true});
     if(estado.espelho.ativo) estado.espelho={...estado.espelho,...await api.pararEspelho(),ampliada:false};
     estado.apps=await api.listarApps(); location.hash='apps';
   },
@@ -422,7 +425,7 @@ const actions={
     abrirDialogo('Remover '+estado.ponte.aparelhos.find(a=>a.id===id).nome+'?','<p>Ele deixa de controlar o tablet na hora.</p>',async()=>{ estado.ponte=await api.removerAparelho(id); render(); },'Remover');
   },
   async sair() { await api.sair(); location.reload(); },
-  ...estudio.actions
+  ...estudio.actions, ...senhas.actions, ...tempo.actions
 };
 
 document.addEventListener('click',async event=>{
@@ -443,6 +446,7 @@ document.addEventListener('input',event=>{
     document.querySelector('#lista-apps').innerHTML=linhasApps();
   }
   if(['range','color'].includes(input.type)) estudio.mexer(input);
+  if(key==='s-numeros') senhas.mexer(input);
 });
 document.addEventListener('change',async event=>{
   const input=event.target;
@@ -457,6 +461,8 @@ document.addEventListener('change',async event=>{
       try { estado.tablet=await api.atualizarConexao(input.value); }
       finally { render({focus:'[data-field="conexao"]'}); }
     }
+    if(key!=='s-numeros') senhas.mexer(input);
+    tempo.mexer(input);
     if(key==='p-foto') await estudio.escolherFoto(input);
     else if(!['range','color'].includes(input.type)) estudio.mexer(input);
   } catch(error) { escreverAviso(error.message); }
@@ -464,7 +470,7 @@ document.addEventListener('change',async event=>{
 document.addEventListener('submit',async event=>{
   const form=event.target;
   const action=form.dataset.action;
-  if(!['pin','dialogo','entrar','play','livre'].includes(action)) return;
+  if(!['dialogo','entrar','play','livre'].includes(action)) return;
   event.preventDefault();
   if(tarefa) return;
   tarefa=true;
@@ -476,13 +482,7 @@ document.addEventListener('submit',async event=>{
     if(action==='play') await mostrarNoTablet({play:formData.get('q')},'A Play Store está aberta no tablet. Toque na imagem para instalar.');
     if(action==='livre') await buscarLivres(formData.get('q').trim());
     if(action==='entrar') { await api.entrar(formData.get('codigo'),formData.get('nome')); carregar(); }
-    if(action==='pin') {
-      await api.mudarSenha(formData.get('atual')||'',formData.get('nova'));
-      estado.tablet=await api.obterTablet();
-      render();
-      document.querySelector('#retorno-pin').textContent='Senha salva e enviada ao tablet.';
-    }
-  } catch(error) { document.querySelector({pin:'#retorno-pin',entrar:'#retorno-entrar',play:'#retorno-play',livre:'#retorno-livre',dialogo:'#retorno-dialogo'}[action]).textContent=error.message; }
+  } catch(error) { document.querySelector({entrar:'#retorno-entrar',play:'#retorno-play',livre:'#retorno-livre',dialogo:'#retorno-dialogo'}[action]).textContent=error.message; }
   finally { tarefa=false; if(submit) submit.disabled=false; }
 });
 document.addEventListener('dragstart',event=>{
@@ -557,7 +557,7 @@ setInterval(async()=>{
   if(tarefa) return;
   if(!agora) return carregar();
   estado.tablet=agora;
-  if(antes!==agora.conexao+agora.macEncontrado) carregar();
+  if(antes!==agora.conexao+agora.macEncontrado) carregar(); else tempo.atualizar();
 },8000);
 
 // Arrastar ou girar a roda do mouse sobre a imagem rola a tela do tablet.
