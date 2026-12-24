@@ -57,6 +57,9 @@ export const enviarComando = (comando, detalhes = {}) => pedir('comando', {coman
 export const urlCaptura = () => BASE + 'captura?' + Date.now();
 export const entrar = (codigo, nome) => pedir('entrar', {codigo, nome});
 export const sair = () => pedir('sair', {});
+export const verAvisos = () => local ? null : pedir('avisos');
+export const gravarAvisos = assinatura => pedir('avisos', {assinatura});
+export const testarAvisos = () => pedir('avisos/teste', {});
 export const verPonte = () => local ? pedir('ponte') : null;
 export const ligarPonte = ligada => pedir('ponte', {ligada});
 export const convidarAparelho = () => pedir('ponte/convite', {});

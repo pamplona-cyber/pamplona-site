@@ -1,7 +1,9 @@
 // Ponte do Tablekids Controller: liga o painel web ao Mac da família, que fala com o tablet.
 // O Mac abre a conexão (nada entra na rede de casa). Aparelhos entram com código de uso único gerado no Mac.
-// Aqui ficam só hashes: da chave do Mac, dos códigos e das sessões. Nada do tablet é guardado.
+// Aqui ficam hashes (da chave do Mac, dos códigos e das sessões) e, para quem ativou avisos, o endereço de
+// notificação do aparelho. Nada do tablet é guardado.
 import { DurableObject } from 'cloudflare:workers';
+import { enviar, limparAssinatura, novasChaves } from './avisos.js';
 
 const HASH_DO_MAC = '08cfc09cbd6b921e88436ff513246bdf9287b5046652b35746e27e760ffacfc4'; // sha256 de uma chave aleatória de 256 bits
 const MIN = 60_000, DIA = 24 * 60 * MIN;
@@ -37,7 +39,52 @@ export class PonteTablekids extends DurableObject {
     if (!sessao || !Object.hasOwn(sessoes, sessao)) return json({ erro: 'Entre com o código do Mac.', login: true }, 401);
     if (rota === 'sair' && req.method === 'POST') { await this.remover(sessao); return json({ ok: true }, 200, cookie('', 0)); }
     if (Date.now() - sessoes[sessao].visto > 60 * MIN) { sessoes[sessao].visto = Date.now(); await this.ctx.storage.put('sessoes', sessoes); }
+    if (rota === 'avisos') return this.avisos(req, sessao, sessoes);
+    if (rota === 'avisos/teste' && req.method === 'POST') return this.testarAviso(sessao, sessoes);
     return this.repassar(req, rota + url.search, sessao);
+  }
+
+  // ---- notificações: funcionam com o painel fechado ----
+  async chaves() {
+    let c = await this.ctx.storage.get('chavesAviso');
+    if (!c) await this.ctx.storage.put('chavesAviso', c = await novasChaves());
+    return c;
+  }
+  async avisos(req, sessao, sessoes) {
+    if (req.method === 'POST') {
+      let d; try { d = await req.json(); } catch { return json({ erro: 'Não entendi o pedido.' }, 400); }
+      const a = d?.assinatura ? limparAssinatura(d.assinatura) : null;
+      if (d?.assinatura && !a) return json({ erro: 'Este navegador usa um serviço de avisos que não conheço.' }, 400);
+      sessoes = await this.sessoes(); if (!sessoes[sessao]) return json({ erro: 'Entre com o código do Mac.', login: true }, 401);
+      if (a) { for (const s of Object.values(sessoes)) if (s.aviso?.endpoint === a.endpoint) delete s.aviso; sessoes[sessao].aviso = a; } else delete sessoes[sessao].aviso;
+      await this.ctx.storage.put('sessoes', sessoes);
+    }
+    return json({ chave: (await this.chaves()).publica, ativo: !!sessoes[sessao].aviso });
+  }
+  async testarAviso(sessao, sessoes) {
+    if (!sessoes[sessao].aviso) return json({ erro: 'Ative os avisos neste aparelho.' }, 409);
+    if (Date.now() - (this.ultimoTeste || 0) < 5000) return json({ erro: 'Espere alguns segundos e tente de novo.' }, 429);
+    this.ultimoTeste = Date.now();
+    const ok = await this.mandarAviso([sessao], { titulo: 'Avisos ativados', texto: 'É assim que o pedido de mais tempo vai chegar.' });
+    return ok ? json({ ok: true }) : json({ erro: 'O aviso não foi aceito. Desative, ative de novo e repita o teste.' }, 502);
+  }
+  // Devolve quantos aparelhos aceitaram. Quem cancelou a permissão sai da lista.
+  async mandarAviso(ids, dados) {
+    const chaves = await this.chaves(), sessoes = await this.sessoes();
+    const r = await Promise.all(ids.filter((id) => sessoes[id]?.aviso).map(async (id) => ({ id, para: sessoes[id].aviso.endpoint, status: await enviar(sessoes[id].aviso, dados, chaves) })));
+    const mortos = r.filter((x) => x.status === 404 || x.status === 410);
+    if (mortos.length) {
+      const s = await this.sessoes();
+      for (const x of mortos) if (s[x.id]?.aviso?.endpoint === x.para) delete s[x.id].aviso;
+      await this.ctx.storage.put('sessoes', s);
+    }
+    return r.filter((x) => x.status >= 200 && x.status < 300).length;
+  }
+  // O Mac pode repetir o mesmo pedido (reabriu, a conexão caiu): cada um avisa uma vez só.
+  async avisarPedido(m) {
+    const em = Number(m.em); if (!(em > ((await this.ctx.storage.get('ultimoPedido')) || 0))) return;
+    await this.ctx.storage.put('ultimoPedido', em);
+    await this.mandarAviso(Object.keys(await this.sessoes()), { titulo: String(m.titulo).slice(0, 80), texto: String(m.texto).slice(0, 160) });
   }
 
   async entraMac(req) {
@@ -116,7 +163,8 @@ export class PonteTablekids extends DurableObject {
   async controle(m) {
     if (m.acao === 'convite') await this.ctx.storage.put('convite', { hash: String(m.hash), ate: Date.now() + VALE_CODIGO, erros: 0 });
     if (m.acao === 'remover') await this.remover(String(m.alvo));
-    return Object.entries(await this.sessoes()).map(([id, s]) => ({ id, ...s }));
+    if (m.acao === 'avisar') await this.avisarPedido(m);
+    return Object.entries(await this.sessoes()).map(([id, { aviso, ...s }]) => ({ id, ...s, avisos: !!aviso }));
   }
   caiu(ws) {
     if (this.mac() && this.mac() !== ws) return;

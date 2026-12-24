@@ -2,6 +2,7 @@ import * as api from './api.js';
 import {criarPersonalizar} from './personalizar.js';
 import {criarSenhas} from './senhas.js';
 import {criarTempo} from './tempo.js';
+import {criarAvisos} from './avisos.js';
 
 const telas = {
   inicio:['Início','inicio'], 'ao-vivo':['Tela ao vivo','tela'], apps:['Apps','apps'], loja:['Loja','busca'],
@@ -191,11 +192,11 @@ function jogos() {
 const dia = ms => new Date(ms).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
 function cardAparelhos() {
   if (api.demonstracao) return '';
-  if (!api.local) return card('Este aparelho','<p class="muted">Ao sair, será preciso um novo código do Mac para entrar.</p><p class="acoes">'+btn('Sair deste aparelho','sair')+'</p>');
+  if (!api.local) return avisos.view()+card('Este aparelho','<p class="muted">Ao sair, será preciso um novo código do Mac para entrar.</p><p class="acoes">'+btn('Sair deste aparelho','sair')+'</p>');
   const p=estado.ponte;
   if (!p) return '';
   return card('iPhones e outros aparelhos','<p class="muted">'+(p.ligada?'Abra <b>pamplona.ia.br/tabletkid-controller</b> no aparelho e digite um código gerado aqui. O Mac precisa ficar ligado, com o Tablekids aberto.':'Ligue para usar o painel no iPhone, em casa ou na rua.')+'</p>'+
-    (p.ligada&&p.aparelhos.length?'<ul class="app-lista">'+p.aparelhos.map(a=>'<li class="app-item"><div class="meta"><strong>'+html(a.nome)+'</strong><small>Entrou em '+dia(a.criado)+' · usado em '+dia(a.visto)+'</small></div><div class="acoes">'+btn('Remover '+a.nome,'aparelho-remover',{icon:'menos',glyph:true,value:a.id})+'</div></li>').join('')+'</ul>':'')+
+    (p.ligada&&p.aparelhos.length?'<ul class="app-lista">'+p.aparelhos.map(a=>'<li class="app-item"><div class="meta"><strong>'+html(a.nome)+'</strong><small>Entrou em '+dia(a.criado)+' · usado em '+dia(a.visto)+(a.avisos?' · recebe avisos':'')+'</small></div><div class="acoes">'+btn('Remover '+a.nome,'aparelho-remover',{icon:'menos',glyph:true,value:a.id})+'</div></li>').join('')+'</ul>':'')+
     '<p class="acoes">'+(p.ligada?btn('Adicionar aparelho','aparelho-novo',{icon:'mais',cls:'primario',disabled:!p.conectada}):'')+btn(p.ligada?'Desligar acesso':'Ligar acesso','ponte',{value:p.ligada?'0':'1',cls:p.ligada?'':'primario'})+'</p>',
     tag(!p.ligada?'Desligado':p.conectada?'Ligado':'Sem internet',!p.ligada?'offline':p.conectada?'sucesso':'atencao'));
 }
@@ -239,6 +240,7 @@ function primeiroUso() {
 const estudio=criarPersonalizar({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}});
 const senhas=criarSenhas({estado,api,conectado,render,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,alertaConexao}});
 const tempo=criarTempo({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,alertaConexao}});
+const avisos=criarAvisos({api,render,avisar:t=>escreverAviso(t),ui:{btn,card,tag}});
 const views={tempo:tempo.view,senhas:senhas.view,inicio,'ao-vivo':aoVivo,apps,instalar,jogos,personalizar:estudio.view,ajustes,loja,'primeiro-uso':primeiroUso};
 function render({focus,reset=false}={}) {
   const id=rota();
@@ -262,7 +264,7 @@ async function carregar() {
   render();
   try {
     [estado.tablet,estado.apps,estado.jogos,estado.temas]=await Promise.all([api.obterTablet(),api.listarApps(),api.listarJogos(),api.listarTemas()]);
-    await Promise.all([estudio.carregar(),tempo.carregar()]);
+    await Promise.all([estudio.carregar(),tempo.carregar(),avisos.carregar()]);
     estado.ponte=await api.verPonte?.();
   } catch(error) { estado.erro=error.message; estado.login=!!error.login; }
   estado.carregando=false;
@@ -424,8 +426,8 @@ const actions={
   'aparelho-remover'(id) {
     abrirDialogo('Remover '+estado.ponte.aparelhos.find(a=>a.id===id).nome+'?','<p>Ele deixa de controlar o tablet na hora.</p>',async()=>{ estado.ponte=await api.removerAparelho(id); render(); },'Remover');
   },
-  async sair() { await api.sair(); location.reload(); },
-  ...estudio.actions, ...senhas.actions, ...tempo.actions
+  async sair() { await avisos.desligar().catch(()=>{}); await api.sair(); location.reload(); },
+  ...estudio.actions, ...senhas.actions, ...tempo.actions, ...avisos.actions
 };
 
 document.addEventListener('click',async event=>{
