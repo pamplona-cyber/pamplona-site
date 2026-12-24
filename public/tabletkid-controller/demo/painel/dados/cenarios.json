@@ -1,0 +1,46 @@
+[
+ {
+  "id": "k-castelo",
+  "nome": "Castelo"
+ },
+ {
+  "id": "k-reino-azul",
+  "nome": "Reino azul"
+ },
+ {
+  "id": "k-colinas",
+  "nome": "Colinas verdes"
+ },
+ {
+  "id": "k-bosque",
+  "nome": "Bosque"
+ },
+ {
+  "id": "k-pinheiros",
+  "nome": "Pinheiros"
+ },
+ {
+  "id": "k-floresta",
+  "nome": "Floresta"
+ },
+ {
+  "id": "k-outono",
+  "nome": "Outono"
+ },
+ {
+  "id": "k-oasis",
+  "nome": "Oásis"
+ },
+ {
+  "id": "k-piramides",
+  "nome": "Pirâmides"
+ },
+ {
+  "id": "k-montanhas",
+  "nome": "Montanhas ao luar"
+ },
+ {
+  "id": "k-ceu",
+  "nome": "Céu de nuvens"
+ }
+]

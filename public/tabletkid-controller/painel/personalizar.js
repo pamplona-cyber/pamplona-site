@@ -39,6 +39,7 @@ export function grade(v, W, H, n) {
 export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDialogo, render}) {
   const {html,btn,card,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}=ui;
   const padrao={tipo:'bolinhas',c1:'#bfe3ea',c2:'#ffffff'}, livres={q:'',achados:null};
+  let cenarios=[];
   let salvo=copia(PADRAO), v=copia(PADRAO), historico=[], lado='deitado', pagina=0, foto=null, lembrado='', versao=Date.now();
   const alterado=()=>!!foto||JSON.stringify(v)!==JSON.stringify(salvo);
   const lembrar=chave=>{ if(chave&&chave===lembrado) return; lembrado=chave||''; historico.push({v:copia(v),foto}); if(historico.length>40) historico.shift(); };
@@ -52,8 +53,9 @@ export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDial
     }
     return lista;
   }
+  const arquivoFundo=(id,l)=>id.startsWith('k-')?'../tablet/cenarios/'+id+(l==='deitado'?'-deitado':'-em-pe')+'.png':asset(id,l==='deitado'?'fundo-deitado.svg':'fundo-em-pe.svg');
   function fundo(l) {
-    if (v.papel.tipo==='tema') return asset(v.papel.tema,l==='deitado'?'fundo-deitado.svg':'fundo-em-pe.svg');
+    if (v.papel.tipo==='tema') return arquivoFundo(v.papel.tema,l);
     if (v.papel.tipo==='foto') return foto?foto[l==='deitado'?'deitado':'emPe']:api.imagemVisual(l==='deitado'?'deitado':'emPe',versao);
     return 'fabrica-'+(l==='deitado'?'deitado':'em-pe')+'.jpg';
   }
@@ -100,6 +102,7 @@ export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDial
         '<div class="pt-moldura"><div id="pt">'+tela()+'</div></div><p class="campo-ajuda" id="pt-resumo" role="status">'+resumo()+'</p><div class="estudio-estado" id="situacao-editor">'+situacao()+'</div>','','previsao')+
       '<div class="pilha campos">'+card('Temas','<div class="temas">'+papel('fabrica','Original do tablet','fabrica-deitado.jpg',v.papel.tipo==='fabrica')+estado.temas.map(t=>papel(t.id,t.nome,t.miniatura,v.papel.tipo==='tema'&&v.papel.tema===t.id)).join('')+
         (v.papel.tipo==='foto'?papel('foto','Seu fundo',foto?foto.deitado:api.imagemVisual('deitado',versao),true):'')+'</div>')+
+      (cenarios.length?card('Cenários','<div class="temas">'+cenarios.map(c=>papel(c.id,c.nome,arquivoFundo(c.id,'deitado'),v.papel.tipo==='tema'&&v.papel.tema===c.id)).join('')+'</div><p class="campo-ajuda">Arte de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>, de uso livre.</p>'):'')+
       card('Cores e padrões','<p class="campo-ajuda">Escolha as cores e o desenho. O fundo muda na hora.</p><div class="tres">'+field('Desenho',seletor('padrao-tipo',PADROES,padrao.tipo))+field('Cor do fundo','<input type="color" data-field="p-padrao-c1" value="'+padrao.c1+'">')+field('Cor do desenho','<input type="color" data-field="p-padrao-c2" value="'+padrao.c2+'">')+'</div><p class="acoes">'+btn('Usar este fundo','p-padrao')+'</p>')+
       card(api.buscarImagens?'Foto ou imagem da internet':'Sua foto','<p class="acoes">'+btn('Usar uma foto','p-foto',{icon:'camera'})+'</p><input type="file" id="pt-foto" class="so-leitor" accept="image/*" data-field="p-foto" aria-label="Foto para o papel de parede">'+
         (api.buscarImagens?'<div class="busca-loja">'+field('Procurar imagens livres','<input type="search" id="pt-busca" maxlength="80" value="'+html(livres.q)+'" placeholder="dinosaur">')+btn('Procurar','p-imagens')+'</div><p class="campo-ajuda">Só imagens de uso livre, do Openverse. Funciona melhor em inglês. São 10 buscas novas por dia.</p>'+
@@ -126,7 +129,7 @@ export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDial
   }
   async function imagens() {
     const r={};
-    if (v.papel.tipo==='tema') { r.deitado=await desenha(asset(v.papel.tema,'fundo-deitado.svg'),1024,600,'image/jpeg'); r.emPe=await desenha(asset(v.papel.tema,'fundo-em-pe.svg'),600,1024,'image/jpeg'); }
+    if (v.papel.tipo==='tema') { r.deitado=await desenha(arquivoFundo(v.papel.tema,'deitado'),1024,600,'image/jpeg'); r.emPe=await desenha(arquivoFundo(v.papel.tema,'em-pe'),600,1024,'image/jpeg'); }
     if (v.papel.tipo==='foto'&&foto) Object.assign(r,foto);
     if (v.widgets.includes('personagem')) r.personagem=await desenha(asset(v.personagem,'personagem.svg'),192,192,'image/png',true);
     return r;
@@ -138,6 +141,7 @@ export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDial
     'p-papel'(id){
       if (id==='foto') return; lembrar();
       if (id==='fabrica') Object.assign(v,{papel:{tipo:'fabrica',tema:''},corTexto:'#ffffff'});
+      else if (id.startsWith('k-')) Object.assign(v,{papel:{tipo:'tema',tema:id},corTexto:'#17324a',corCartao:'#ffffff'});
       else { const t=estado.temas.find(x=>x.id===id).dados; Object.assign(v,{papel:{tipo:'tema',tema:id},corTexto:t.cores.texto.toLowerCase(),corCartao:t.cores.cartao.toLowerCase(),personagem:id}); }
       foto=null; render({focus:'[data-action="p-papel"][data-value="'+id+'"]'});
     },
@@ -182,7 +186,7 @@ export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDial
     catch { throw new Error('Não consegui abrir esta foto. Tente uma imagem JPG ou PNG.'); }
     finally { URL.revokeObjectURL(url); }
   }
-  async function carregar() { const limpo=!alterado(); salvo={...copia(PADRAO),...await api.obterVisual()}; if(limpo||!historico.length) v=copia(salvo); }
+  async function carregar() { cenarios=await fetch('dados/cenarios.json').then(x=>x.json()).catch(()=>[]); const limpo=!alterado(); salvo={...copia(PADRAO),...await api.obterVisual()}; if(limpo||!historico.length) v=copia(salvo); }
   addEventListener('resize',ajustar);
   return {view,actions,mexer,escolherFoto,carregar};
 }

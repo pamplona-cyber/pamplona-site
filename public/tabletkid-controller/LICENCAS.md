@@ -8,6 +8,7 @@
 | marca/simbolo*.svg, favicon.svg, app-icon-1024.png, apple-touch-icon-180.png e android-icone-*.svg | Marca original Estação. PNGs rasterizados a partir da arte vetorial do projeto. | Arte destinada ao projeto Tablekids. |
 | compartilhado/icones/*.svg | Pictogramas desenhados para Tablekids, em SVG 24 × 24. | Arte destinada ao projeto Tablekids. |
 | tablet/temas/*/*.svg e miniatura.webp | Cenários e personagens vetoriais originais. As miniaturas usam os vetores e ícones acima. | Arte destinada ao projeto Tablekids. |
+| tablet/cenarios/*.png | Recortes de Background Elements e Background Elements Redux, de Kenney (www.kenney.nl), baixados do OpenGameArt. | Creative Commons Zero (CC0). Texto em tablet/cenarios/LICENCA-KENNEY.txt. |
 | Capas em Meus jogos e telas/*.png | Composições originais com os ícones do projeto e capturas locais com dados fictícios. | Material destinado à documentação e integração do projeto Tablekids. |
 
 Fontes upstream
