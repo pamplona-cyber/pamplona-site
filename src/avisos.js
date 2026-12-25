@@ -51,7 +51,7 @@ export async function enviar(assinatura, dados, chaves) {
   try {
     const r = await fetch(assinatura.endpoint, {
       method: 'POST', body: await cifrar(JSON.stringify(dados), assinatura), redirect: 'manual', signal: AbortSignal.timeout(7000),
-      headers: { Authorization: await credencial(assinatura.endpoint, chaves), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '1800', Urgency: 'high', Topic: 'tablekids' },
+      headers: { Authorization: await credencial(assinatura.endpoint, chaves), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '1800', Urgency: 'high' },
     });
     if (!r.ok) console.log('aviso recusado', r.status, (await r.text()).slice(0, 200)); else await r.body?.cancel();
     return r.status;

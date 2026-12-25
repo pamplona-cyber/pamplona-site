@@ -85,7 +85,7 @@ function alertaConexao() {
 function inicio() {
   const {tablet}=estado;
   const estat = (label,value,icon)=>'<div class="estat">'+ico(icon)+'<div><strong>'+html(value)+'</strong><small>'+label+'</small></div></div>';
-  return heading('Início','Acompanhe o tablet e escolha o que aparece na tela da criança.')+alertaConexao()+
+  return heading('Início','Acompanhe o tablet e escolha o que aparece na tela da criança.')+alertaConexao()+avisos.convite()+
     (api.demonstracao?'<p class="aviso" role="status">'+ico('olho')+'<span>Versão de demonstração. Os dados são de exemplo e nada aqui muda um tablet de verdade.</span></p>':'')+
     '<div class="painel-grade">'+card('Visão do tablet',
       '<div class="estatisticas">'+estat('Bateria',conectado()?tablet.bateria+'%':'—','bateria')+
@@ -196,7 +196,7 @@ function cardAparelhos() {
   const p=estado.ponte;
   if (!p) return '';
   return card('iPhones e outros aparelhos','<p class="muted">'+(p.ligada?'Abra <b>pamplona.ia.br/tabletkid-controller</b> no aparelho e digite um código gerado aqui. O Mac precisa ficar ligado, com o Tablekids aberto.':'Ligue para usar o painel no iPhone, em casa ou na rua.')+'</p>'+
-    (p.ligada&&p.aparelhos.length?'<ul class="app-lista">'+p.aparelhos.map(a=>'<li class="app-item"><div class="meta"><strong>'+html(a.nome)+'</strong><small>Entrou em '+dia(a.criado)+' · usado em '+dia(a.visto)+(a.avisos?' · recebe avisos':'')+'</small></div><div class="acoes">'+btn('Remover '+a.nome,'aparelho-remover',{icon:'menos',glyph:true,value:a.id})+'</div></li>').join('')+'</ul>':'')+
+    (p.ligada&&p.aparelhos.length?'<ul class="app-lista">'+p.aparelhos.map(a=>'<li class="app-item"><div class="meta"><strong>'+html(a.nome)+'</strong><small>Entrou em '+dia(a.criado)+' · usado em '+dia(a.visto)+(a.avisos?' · recebe avisos':a.situacao?' · avisos: '+html(a.situacao):'')+'</small></div><div class="acoes">'+btn('Remover '+a.nome,'aparelho-remover',{icon:'menos',glyph:true,value:a.id})+'</div></li>').join('')+'</ul>':'')+
     '<p class="acoes">'+(p.ligada?btn('Adicionar aparelho','aparelho-novo',{icon:'mais',cls:'primario',disabled:!p.conectada}):'')+btn(p.ligada?'Desligar acesso':'Ligar acesso','ponte',{value:p.ligada?'0':'1',cls:p.ligada?'':'primario'})+'</p>',
     tag(!p.ligada?'Desligado':p.conectada?'Ligado':'Sem internet',!p.ligada?'offline':p.conectada?'sucesso':'atencao'));
 }
@@ -240,7 +240,7 @@ function primeiroUso() {
 const estudio=criarPersonalizar({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}});
 const senhas=criarSenhas({estado,api,conectado,render,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,alertaConexao}});
 const tempo=criarTempo({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,alertaConexao}});
-const avisos=criarAvisos({api,render,avisar:t=>escreverAviso(t),ui:{btn,card,tag}});
+const avisos=criarAvisos({api,render,avisar:t=>escreverAviso(t),ui:{btn,card,tag,html}});
 const views={tempo:tempo.view,senhas:senhas.view,inicio,'ao-vivo':aoVivo,apps,instalar,jogos,personalizar:estudio.view,ajustes,loja,'primeiro-uso':primeiroUso};
 function render({focus,reset=false}={}) {
   const id=rota();
@@ -551,6 +551,12 @@ carregar();
 document.addEventListener('tamanho',event=>{
   estado.espelho.orientacao=event.detail.w>event.detail.h?'deitado':'em-pe';
   main.querySelector('.espelho')?.classList.toggle('em-pe',estado.espelho.orientacao==='em-pe');
+});
+// No iPhone o ícone reabre a página antiga, da memória: depois de um tempo fora, busca a versão atual.
+let saiu=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) saiu=Date.now();
+  else if(!api.local&&!api.demonstracao&&saiu&&Date.now()-saiu>6e5&&['inicio','ajustes'].includes(rota())&&!tarefa&&!dialogo.open) location.reload();
 });
 // Percebe quando o cabo sai ou volta.
 setInterval(async()=>{

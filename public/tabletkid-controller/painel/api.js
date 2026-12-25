@@ -59,6 +59,7 @@ export const entrar = (codigo, nome) => pedir('entrar', {codigo, nome});
 export const sair = () => pedir('sair', {});
 export const verAvisos = () => local ? null : pedir('avisos');
 export const gravarAvisos = assinatura => pedir('avisos', {assinatura});
+export const contarAvisos = situacao => pedir('avisos/situacao', {situacao});
 export const testarAvisos = () => pedir('avisos/teste', {});
 export const verPonte = () => local ? pedir('ponte') : null;
 export const ligarPonte = ligada => pedir('ponte', {ligada});

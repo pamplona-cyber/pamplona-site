@@ -33,6 +33,7 @@ h1{font-size:var(--titulo)}h2{font-size:var(--texto-grande)}h3{font-size:var(--t
 .sucesso{background:var(--success-bg);color:var(--success)}.atencao{background:var(--attention-bg);color:var(--attention)}.erro{background:var(--error-bg);color:var(--error)}.offline{background:var(--offline-bg);color:var(--offline)}
 .aviso{display:flex;align-items:center;gap:var(--espaco-3);padding:var(--espaco-3) var(--espaco-4);margin-bottom:var(--espaco-5);border-radius:var(--raio-2);font-size:var(--texto-pequeno)}
 .aviso .btn{margin-left:auto}
+.aviso.convite{background:var(--surface);border:var(--linha) solid var(--border)}
 .card{border:var(--linha) solid var(--border);background:var(--surface);border-radius:var(--raio-3);padding:var(--espaco-5);min-width:0}
 .card header,.card-head{display:flex;align-items:center;justify-content:space-between;gap:var(--espaco-2);margin-bottom:var(--espaco-4)}
 .pilha{display:grid;gap:var(--espaco-4);align-content:start}

@@ -40,6 +40,7 @@ export class PonteTablekids extends DurableObject {
     if (rota === 'sair' && req.method === 'POST') { await this.remover(sessao); return json({ ok: true }, 200, cookie('', 0)); }
     if (Date.now() - sessoes[sessao].visto > 60 * MIN) { sessoes[sessao].visto = Date.now(); await this.ctx.storage.put('sessoes', sessoes); }
     if (rota === 'avisos') return this.avisos(req, sessao, sessoes);
+    if (rota === 'avisos/situacao' && req.method === 'POST') return this.situacao(req, sessao);
     if (rota === 'avisos/teste' && req.method === 'POST') return this.testarAviso(sessao, sessoes);
     return this.repassar(req, rota + url.search, sessao);
   }
@@ -60,6 +61,13 @@ export class PonteTablekids extends DurableObject {
       await this.ctx.storage.put('sessoes', sessoes);
     }
     return json({ chave: (await this.chaves()).publica, ativo: !!sessoes[sessao].aviso });
+  }
+  // O aparelho conta por que não recebe avisos, para o Mac poder mostrar.
+  async situacao(req, sessao) {
+    let d; try { d = await req.json(); } catch { return json({ erro: 'Não entendi o pedido.' }, 400); }
+    const nova = String(d?.situacao || '').slice(0, 120), s = await this.sessoes();
+    if (s[sessao] && s[sessao].situacao !== nova) { s[sessao].situacao = nova; await this.ctx.storage.put('sessoes', s); }
+    return json({ ok: true });
   }
   async testarAviso(sessao, sessoes) {
     if (!sessoes[sessao].aviso) return json({ erro: 'Ative os avisos neste aparelho.' }, 409);
