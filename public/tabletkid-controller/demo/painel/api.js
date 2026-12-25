@@ -18,7 +18,7 @@ export const imagemVisual = qual => localStorage.getItem(VISUAL + qual) || '';
 const guarda = (k, v) => localStorage.setItem('tablekids-v1:' + k, JSON.stringify(v)), pega = (k, v) => JSON.parse(localStorage.getItem('tablekids-v1:' + k)) || v;
 export async function salvarSenha(d) { const s = pega('senhas', {}); s[d.quem] = d.remover ? '' : d.tipo; guarda('senhas', s); return {salva:true}; }
 const dia = (id, nome, fim, total, sessao, pausa) => ({id, nome, inicio:480, fim, total, sessao, pausa});
-export const verTempo = async () => pega('tempo', {ligado:true, mensagem:'', feriado:'feriado', datas:[], modelos:[dia('normal', 'Dia normal', 1200, 240, 120, 120), dia('feriado', 'Feriado', 1260, 360, 120, 60), dia('ferias', 'Férias', 1260, 300, 120, 60)], semana:Array(7).fill('normal')});
+export const verTempo = async () => pega('tempo', {ligado:true, mensagem:'', feriado:'feriado', datas:[], modelos:[dia('normal', 'Dia normal', 1200, 240, 120, 120), dia('fds', 'Final de semana', 1200, 240, 120, 120), dia('feriado', 'Feriado', 1260, 360, 120, 60), dia('ferias', 'Férias', 1260, 300, 120, 60)], semana:['fds', ...Array(5).fill('normal'), 'fds']});
 export async function salvarTempo(d) { guarda('tempo', d); return d; }
 export async function tempoAcao(acao, minutos) {
   const u = pega('uso', usoInicial());

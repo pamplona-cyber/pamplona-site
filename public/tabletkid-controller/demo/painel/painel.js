@@ -3,6 +3,7 @@ import {criarPersonalizar} from './personalizar.js';
 import {criarSenhas} from './senhas.js';
 import {criarTempo} from './tempo.js';
 import {criarAvisos} from './avisos.js';
+import {criarConexao} from './conexao.js';
 
 const telas = {
   inicio:['Início','inicio'], 'ao-vivo':['Tela ao vivo','tela'], apps:['Apps','apps'], loja:['Loja','busca'],
@@ -67,7 +68,7 @@ function escreverAviso(texto) {
 }
 function cabecalho() {
   document.querySelector('#topo').innerHTML =
-    '<a href="#inicio" class="brand"><img src="../marca/favicon.svg" alt="" width="56" height="56"><b>Tablekids <small>Controller</small></b></a>'+
+    '<a href="#inicio" class="brand"><img src="../marca/favicon.svg?v=2" alt="" width="56" height="56"><b>Tablekids <small>Controller</small></b></a>'+
     '<div class="topo-acao">'+tag(...conexao())+btn('Abrir menu','menu',{icon:'menu',glyph:true}).replace('<button ','<button id="menu-mobile" aria-controls="navegacao" aria-expanded="'+(nav.dataset.aberto==='true')+'" ')+ '</div>';
   nav.innerHTML = Object.entries(telas).map(([id,[label,icon]]) =>
     '<a class="link" href="#'+id+'"'+(rota()===id?' aria-current="page"':'')+'>'+ico(icon)+label+'</a>').join('');
@@ -76,10 +77,14 @@ function cabecalho() {
 function card(title, body, suffix='', className='') {
   return '<section class="card'+(className?' '+className:'')+'"><header><h2>'+title+'</h2>'+suffix+'</header>'+body+'</section>';
 }
+// Seção que abre no clique. As abertas são lembradas, para a tela não fechar tudo a cada mudança.
+const abertas=new Set();
+const secao=(id,title,body,suffix='')=>'<details class="card secao" data-secao="'+html(id)+'"'+(abertas.has(id)?' open':'')+'><summary><h2>'+title+'</h2><span class="secao-lado">'+suffix+ico('seta-baixo')+'</span></summary><div class="secao-corpo">'+body+'</div></details>';
+document.addEventListener('toggle',e=>{ const id=e.target.dataset?.secao; if(id&&e.target.isConnected) abertas[e.target.open?'add':'delete'](id); },true);
 function alertaConexao() {
   if (conectado()) return '';
   return '<div class="aviso atencao" role="status">'+ico('wifi')+
-    '<span>'+(!estado.tablet.macEncontrado?'Mac não encontrado. Deixe o Mac ligado e na mesma rede Wi-Fi.':estado.tablet.outraRede?'O Mac e o tablet precisam estar no mesmo Wi-Fi liberado, ou ligados pelo cabo.':'Tablet desconectado. Revise a conexão por cabo ou Wi-Fi.')+'</span>'+
+    '<span>'+(!estado.tablet.macEncontrado?'Mac não encontrado. Deixe o Mac ligado e na mesma rede Wi-Fi.':estado.tablet.wifi?.tipo==='nova'?'Tablet desconectado. O Mac está em um Wi-Fi que ainda não foi liberado.':'Tablet desconectado. Em Ajustes, toque em Buscar tablet.')+'</span>'+
     (rota()==='ajustes'?'':link('Ajustes','ajustes','ajustes'))+'</div>';
 }
 function inicio() {
@@ -192,10 +197,10 @@ function jogos() {
 const dia = ms => new Date(ms).toLocaleDateString('pt-BR',{day:'numeric',month:'short'});
 function cardAparelhos() {
   if (api.demonstracao) return '';
-  if (!api.local) return avisos.view()+card('Este aparelho','<p class="muted">Ao sair, será preciso um novo código do Mac para entrar.</p><p class="acoes">'+btn('Sair deste aparelho','sair')+'</p>');
+  if (!api.local) return avisos.view()+secao('este-aparelho','Este aparelho','<p class="muted">Ao sair, será preciso um novo código do Mac para entrar.</p><p class="acoes">'+btn('Sair deste aparelho','sair')+'</p>');
   const p=estado.ponte;
   if (!p) return '';
-  return card('iPhones e outros aparelhos','<p class="muted">'+(p.ligada?'Abra <b>pamplona.ia.br/tabletkid-controller</b> no aparelho e digite um código gerado aqui. O Mac precisa ficar ligado, com o Tablekids aberto.':'Ligue para usar o painel no iPhone, em casa ou na rua.')+'</p>'+
+  return secao('aparelhos','iPhones e outros aparelhos','<p class="muted">'+(p.ligada?'Abra <b>pamplona.ia.br/tabletkid-controller</b> no aparelho e digite um código gerado aqui. O Mac precisa ficar ligado, com o Tablekids aberto.':'Ligue para usar o painel no iPhone, em casa ou na rua.')+'</p>'+
     (p.ligada&&p.aparelhos.length?'<ul class="app-lista">'+p.aparelhos.map(a=>'<li class="app-item"><div class="meta"><strong>'+html(a.nome)+'</strong><small>Entrou em '+dia(a.criado)+' · usado em '+dia(a.visto)+(a.avisos?' · recebe avisos':a.situacao?' · avisos: '+html(a.situacao):'')+'</small></div><div class="acoes">'+btn('Remover '+a.nome,'aparelho-remover',{icon:'menos',glyph:true,value:a.id})+'</div></li>').join('')+'</ul>':'')+
     '<p class="acoes">'+(p.ligada?btn('Adicionar aparelho','aparelho-novo',{icon:'mais',cls:'primario',disabled:!p.conectada}):'')+btn(p.ligada?'Desligar acesso':'Ligar acesso','ponte',{value:p.ligada?'0':'1',cls:p.ligada?'':'primario'})+'</p>',
     tag(!p.ligada?'Desligado':p.conectada?'Ligado':'Sem internet',!p.ligada?'offline':p.conectada?'sucesso':'atencao'));
@@ -208,25 +213,17 @@ function telaEntrar() {
     '<p class="muted">No iPhone, adicione antes esta página à Tela de Início (Compartilhar, Adicionar à Tela de Início) e entre por lá.</p>')+
     '<p class="acoes"><a class="btn" href="../demo/">Ver demonstração</a></p>';
 }
-function redesWifi() {
-  const s=estado.tablet, lista=s.redes||[], cabo=s.conexao==='cabo';
-  return (lista.length?'<h3>Redes liberadas para usar sem cabo</h3><ul class="app-lista">'+lista.map((r,i)=>{ const nome=r.nome||'Wi-Fi '+r.rede+'.x'; return '<li class="app-item"><div class="meta"><strong>'+html(nome)+'</strong></div><div class="acoes">'+btn('Esquecer '+nome,'wifi-esquecer',{icon:'menos',glyph:true,value:i,disabled:!conectado()})+'</div></li>'; }).join('')+'</ul>':'<p class="muted">Hoje o controle funciona só com o cabo.</p>')+
-    (cabo?'<p class="muted">Libera o Wi-Fi em que o tablet está agora. O Mac precisa estar no mesmo.</p><p class="acoes">'+btn('Liberar este Wi-Fi','wifi',{value:'1',icon:'wifi',cls:'primario'})+'</p>':'<p class="muted">Para liberar outro Wi-Fi, ligue o cabo uma vez. O botão aparece aqui.</p>');
-}
 function ajustes() {
   const s=estado.tablet;
-  const current=!s.macEncontrado?'sem-mac':s.conexao;
-  return heading('Ajustes','Configure a conexão e o acesso da família.')+alertaConexao()+
-    '<div class="painel-grade"><div class="pilha">'+
-    card('Conexão','<p class="muted">'+html(s.aviso||'O tablet está pronto para receber mudanças.')+'</p>'+
-      (api.local?redesWifi():''),tag(...conexao()))+cardAparelhos()+
-    (api.abrirNoTablet?card('Apps e configurações do tablet','<p class="muted">Abra qualquer coisa do tablet e use por aqui, na Tela ao vivo. No próprio tablet, segure o cadeado por 3 segundos e digite a senha.</p><p class="acoes">'+btn('Configurações do tablet','abrir',{value:'com.android.settings',icon:'ajustes',disabled:!conectado()})+link('Todos os apps','apps','apps')+'</p>'):'')+
-    card('Tela da criança','<p class="muted">'+(s.casaAtiva?'O tablet abre direto na tela com ícones grandes.':'O tablet está usando a tela de fábrica.')+'</p><p class="acoes">'+
-      btn(s.casaAtiva?'Voltar à tela de fábrica':'Usar a tela da criança','casa',{value:s.casaAtiva?'0':'1',cls:s.casaAtiva?'':'primario',disabled:!conectado()})+'</p>',tag(s.casaAtiva?'Em uso':'Desligada',s.casaAtiva?'sucesso':'offline'))+
-    card('Senhas e tempo de uso','<p class="acoes">'+link('Senhas','senhas','cadeado')+link('Tempo','tempo','relogio')+'</p>')+
-    '</div><div class="pilha">'+card('Aparência do painel',field('Modo de cor','<select data-field="modo">'+
+  return heading('Ajustes','Configure a conexão e o acesso da família.')+(s.macEncontrado?'':alertaConexao())+
+    '<div class="painel-grade"><div class="pilha">'+vinculo.view(conexao())+cardAparelhos()+
+    (api.abrirNoTablet?secao('conf-tablet','Apps e configurações do tablet','<p class="muted">Abra qualquer coisa do tablet e use por aqui, na Tela ao vivo. No próprio tablet, segure o cadeado e digite a senha.</p><p class="acoes">'+btn('Configurações do tablet','abrir',{value:'com.android.settings',icon:'ajustes',disabled:!conectado()})+link('Todos os apps','apps','apps')+'</p>'):'')+
+    secao('tela-crianca','Tela da criança','<p class="muted">'+(s.casaAtiva?'O tablet abre direto na tela com ícones grandes.':'O tablet está usando a tela de fábrica.')+'</p><p class="acoes">'+
+      btn(s.casaAtiva?'Voltar à tela de fábrica':'Usar a tela da criança','casa',{value:s.casaAtiva?'0':'1',cls:s.casaAtiva?'':'primario',disabled:!conectado()})+'</p>',conectado()?tag(s.casaAtiva?'Em uso':'Desligada',s.casaAtiva?'sucesso':'offline'):'')+
+    '</div><div class="pilha">'+secao('atalhos-senha','Senhas e tempo de uso','<p class="acoes">'+link('Senhas','senhas','cadeado')+link('Tempo','tempo','relogio')+'</p>')+
+    secao('aparencia','Aparência do painel',field('Modo de cor','<select data-field="modo">'+
       [['sistema','Usar configuração do sistema'],['claro','Claro'],['escuro','Escuro']].map(e=>opt(...e,modo)).join('')+'</select>'))+
-    card('Google Family Link','<p class="muted">Gerencie as regras da conta Google da criança.</p><p class="acoes"><a class="btn" href="https://families.google.com/familylink/" target="_blank" rel="noopener">'+ico('externo')+'Abrir Family Link</a></p>')+
+    secao('family-link','Google Family Link','<p class="muted">Gerencie as regras da conta Google da criança.</p><p class="acoes"><a class="btn" href="https://families.google.com/familylink/" target="_blank" rel="noopener">'+ico('externo')+'Abrir Family Link</a></p>')+
     '</div></div>';
 }
 const passos=[
@@ -242,10 +239,11 @@ function primeiroUso() {
     btn('Anterior','passo',{value:p-1,icon:'seta-esquerda',disabled:p===0})+
     (p===passos.length-1?link('Ir para Apps','apps','apps','btn primario'):btn('Próximo','passo',{value:p+1,icon:'seta-direita',cls:'primario'}))+'</div></div>';
 }
-const estudio=criarPersonalizar({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}});
-const senhas=criarSenhas({estado,api,conectado,render,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,alertaConexao}});
-const tempo=criarTempo({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,field,opt,heading,tag,ico,alertaConexao}});
-const avisos=criarAvisos({api,render,avisar:t=>escreverAviso(t),ui:{btn,card,tag,html}});
+const estudio=criarPersonalizar({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,secao,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}});
+const senhas=criarSenhas({estado,api,conectado,render,avisar:t=>escreverAviso(t),ui:{html,btn,secao,field,opt,heading,tag,alertaConexao}});
+const tempo=criarTempo({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,secao,field,opt,heading,tag,ico,alertaConexao}});
+const avisos=criarAvisos({api,render,avisar:t=>escreverAviso(t),ui:{btn,card:(t,b,x)=>secao('avisos',t,b,x),tag,html}});
+const vinculo=criarConexao({estado,api,conectado,render,abrirDialogo,avisar:t=>escreverAviso(t),ui:{html,btn,card,secao,field,tag,ico}});
 const views={tempo:tempo.view,senhas:senhas.view,inicio,'ao-vivo':aoVivo,apps,instalar,jogos,personalizar:estudio.view,ajustes,loja,'primeiro-uso':primeiroUso};
 function render({focus,reset=false}={}) {
   const id=rota();
@@ -274,7 +272,7 @@ async function carregar() {
   } catch(error) { estado.erro=error.message; estado.login=!!error.login; }
   estado.carregando=false;
   render();
-  if(estado.tablet) tempo.atualizar();
+  if(estado.tablet) { tempo.atualizar(); vinculo.verificar(); }
 }
 function abrirDialogo(title, content, action, label='Confirmar') {
   operacaoDialogo=action;
@@ -341,11 +339,6 @@ const actions={
     }
     render({focus:'[data-action="espelho"]'});
     if(estado.espelho.ativo) api.montarEspelho(main.querySelector('#espelho-feed'),motivo=>{ estado.espelho.ativo=false; render(); escreverAviso(motivo); });
-  },
-  async wifi() { estado.tablet={...estado.tablet,...await api.usarWifi(true)}; render({focus:'[data-action="wifi"]'}); escreverAviso('Wi-Fi liberado. Pode tirar o cabo.'); },
-  'wifi-esquecer'(i) {
-    const r=estado.tablet.redes[i], nome=r.nome||'Wi-Fi '+r.rede+'.x';
-    abrirDialogo('Esquecer '+nome+'?','<p>Nessa rede, o controle do tablet volta a precisar do cabo.</p>',async()=>{ estado.tablet={...estado.tablet,...await api.usarWifi(false,r)}; render(); },'Esquecer');
   },
   abrir(id) { const a=appPorId(id); return mostrarNoTablet({id},(a?a.nome:'Configurações')+' está aberto no tablet.'); },
   async concluir() {
@@ -436,7 +429,7 @@ const actions={
     abrirDialogo('Remover '+estado.ponte.aparelhos.find(a=>a.id===id).nome+'?','<p>Ele deixa de controlar o tablet na hora.</p>',async()=>{ estado.ponte=await api.removerAparelho(id); render(); },'Remover');
   },
   async sair() { await avisos.desligar().catch(()=>{}); await api.sair(); location.reload(); },
-  ...estudio.actions, ...senhas.actions, ...tempo.actions, ...avisos.actions
+  ...estudio.actions, ...senhas.actions, ...tempo.actions, ...avisos.actions, ...vinculo.actions
 };
 
 document.addEventListener('click',async event=>{
@@ -445,7 +438,7 @@ document.addEventListener('click',async event=>{
   const action=actions[target.dataset.action];
   if(!action) return;
   tarefa=true;
-  try { await action(target.dataset.value,target,event); }
+  try { if(await action(target.dataset.value,target,event)==='recarregar') await carregar(); }
   catch(error) { escreverAviso(error.message); }
   finally { tarefa=false; }
 });
@@ -570,11 +563,11 @@ document.addEventListener('visibilitychange',()=>{
 // Percebe quando o cabo sai ou volta.
 setInterval(async()=>{
   if(document.hidden||tarefa||dialogo.open||estado.carregando||estado.erro||estado.upload.status==='enviando') return;
-  const antes=estado.tablet.conexao+estado.tablet.macEncontrado, agora=await api.obterTablet().catch(()=>null);
+  const antes=estado.tablet.conexao+estado.tablet.macEncontrado+(estado.tablet.wifi?.id||''), agora=await api.obterTablet().catch(()=>null);
   if(tarefa) return;
   if(!agora) return carregar();
   estado.tablet=agora;
-  if(antes!==agora.conexao+agora.macEncontrado) carregar(); else tempo.atualizar();
+  if(antes!==agora.conexao+agora.macEncontrado+(agora.wifi?.id||'')) carregar(); else tempo.atualizar();
 },8000);
 
 // Arrastar ou girar a roda do mouse sobre a imagem rola a tela do tablet.

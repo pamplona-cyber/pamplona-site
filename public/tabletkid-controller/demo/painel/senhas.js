@@ -9,7 +9,7 @@ const TIPOS={
   veiculos:['Veículos',['🚗','🚌','🚀','🚲','🚂','🚁','⛵','🚒','🚜'],['Carro','Ônibus','Foguete','Bicicleta','Trem','Helicóptero','Barco','Bombeiros','Trator']]
 };
 export function criarSenhas({estado,api,ui,conectado,avisar,render}) {
-  const {html,btn,card,field,opt,heading,tag,alertaConexao}=ui;
+  const {html,btn,secao,field,opt,heading,tag,alertaConexao}=ui;
   const novo=quem=>({quem,passo:'',tipo:quem==='adultos'?'numeros':'bichos',embaralhar:false,atual:'',nova:'',repetir:'',erro:''});
   const f={adultos:novo('adultos'),crianca:novo('crianca')};
   const minimo=q=>q==='crianca'?3:4, limite=t=>t==='numeros'?8:9;
@@ -34,8 +34,8 @@ export function criarSenhas({estado,api,ui,conectado,avisar,render}) {
   function view() {
     const t=estado.tablet, nome=html(t.crianca);
     return heading('Senhas','Escolha como os adultos e o '+nome+' desbloqueiam o tablet.')+alertaConexao()+'<div class="painel-grade iguais">'+
-      card('Senha dos adultos','<p class="muted">Abre a área dos pais e libera tempo extra no tablet. Segure o cadeado para digitar.</p>'+editor(f.adultos,t.temSenha?'Trocar senha':'Criar senha'),tag(t.temSenha?TIPOS[t.tipoSenha][0]:'Sem senha',t.temSenha?'sucesso':'atencao','cadeado'))+
-      card('Senha do '+nome,'<p class="muted">Aparece quando a tela acende. Se ele esquecer, segure o cadeado e use a senha dos adultos.</p>'+editor(f.crianca,t.senhaCrianca?'Trocar senha':'Criar senha'),tag(t.senhaCrianca?TIPOS[t.senhaCrianca][0]:'Desligada',t.senhaCrianca?'sucesso':'offline'))+'</div>';
+      secao('senha-adultos','Senha dos adultos','<p class="muted">Abre a área dos pais e libera tempo extra no tablet. Segure o cadeado para digitar.</p>'+editor(f.adultos,t.temSenha?'Trocar senha':'Criar senha'),tag(t.temSenha?TIPOS[t.tipoSenha][0]:'Sem senha',t.temSenha?'sucesso':'atencao','cadeado'))+
+      secao('senha-crianca','Senha do '+nome,'<p class="muted">Aparece quando a tela acende. Se ele esquecer, segure o cadeado e use a senha dos adultos.</p>'+editor(f.crianca,t.senhaCrianca?'Trocar senha':'Criar senha'),tag(t.senhaCrianca?TIPOS[t.senhaCrianca][0]:'Desligada',t.senhaCrianca?'sucesso':'offline'))+'</div>';
   }
   const foco=x=>render({focus:x.passo?(document.querySelector('#s-'+x.quem)?'#s-'+x.quem:'[data-action="s-seguir"][data-value="'+x.quem+'"]'):'[data-action="s-comecar"][data-value="'+x.quem+'"]'});
   const abre=x=>{ render(); foco(x); };

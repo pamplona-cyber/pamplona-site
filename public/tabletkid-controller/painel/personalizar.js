@@ -37,7 +37,7 @@ export function grade(v, W, H, n) {
 }
 
 export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDialogo, render}) {
-  const {html,btn,card,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}=ui;
+  const {html,btn,card,secao,field,opt,heading,tag,ico,icoApp,asset,alertaConexao}=ui;
   const padrao={tipo:'bolinhas',c1:'#bfe3ea',c2:'#ffffff'}, livres={q:'',achados:null};
   let cenarios=[];
   let salvo=copia(PADRAO), v=copia(PADRAO), historico=[], lado='deitado', pagina=0, foto=null, lembrado='', versao=Date.now();
@@ -96,28 +96,29 @@ export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDial
 
   function view() {
     requestAnimationFrame(ajustar);
+    const sec=(titulo,corpo)=>secao('p-'+titulo,titulo,corpo);
     const papel=(id,nome,img,ligado)=>'<button type="button" data-action="p-papel" data-value="'+html(id)+'" aria-pressed="'+ligado+'"><img src="'+html(img)+'" alt="" width="640" height="400">'+html(nome)+'</button>';
     return heading('Personalizar','Monte a tela do '+html(estado.tablet.crianca)+' e confira antes de enviar.')+alertaConexao()+
       '<div class="editor-grade ptz">'+card('Prévia do tablet','<div class="modelo" aria-label="Orientação da prévia">'+btn('Deitado','p-lado',{value:'deitado',pressed:lado==='deitado'})+btn('Em pé','p-lado',{value:'em-pe',pressed:lado==='em-pe'})+'</div>'+
         '<div class="pt-moldura"><div id="pt">'+tela()+'</div></div><p class="campo-ajuda" id="pt-resumo" role="status">'+resumo()+'</p><div class="estudio-estado" id="situacao-editor">'+situacao()+'</div>','','previsao')+
-      '<div class="pilha campos">'+card('Temas','<div class="temas">'+papel('fabrica','Original do tablet','fabrica-deitado.jpg',v.papel.tipo==='fabrica')+estado.temas.map(t=>papel(t.id,t.nome,t.miniatura,v.papel.tipo==='tema'&&v.papel.tema===t.id)).join('')+
+      '<div class="pilha campos">'+sec('Temas','<div class="temas">'+papel('fabrica','Original do tablet','fabrica-deitado.jpg',v.papel.tipo==='fabrica')+estado.temas.map(t=>papel(t.id,t.nome,t.miniatura,v.papel.tipo==='tema'&&v.papel.tema===t.id)).join('')+
         (v.papel.tipo==='foto'?papel('foto','Seu fundo',foto?foto.deitado:api.imagemVisual('deitado',versao),true):'')+'</div>')+
-      (cenarios.length?card('Cenários','<div class="temas">'+cenarios.map(c=>papel(c.id,c.nome,arquivoFundo(c.id,'deitado'),v.papel.tipo==='tema'&&v.papel.tema===c.id)).join('')+'</div><p class="campo-ajuda">Arte de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>, de uso livre.</p>'):'')+
-      card('Cores e padrões','<p class="campo-ajuda">Escolha as cores e o desenho. O fundo muda na hora.</p><div class="tres">'+field('Desenho',seletor('padrao-tipo',PADROES,padrao.tipo))+field('Cor do fundo','<input type="color" data-field="p-padrao-c1" value="'+padrao.c1+'">')+field('Cor do desenho','<input type="color" data-field="p-padrao-c2" value="'+padrao.c2+'">')+'</div><p class="acoes">'+btn('Usar este fundo','p-padrao')+'</p>')+
-      card(api.buscarImagens?'Foto ou imagem da internet':'Sua foto','<p class="acoes">'+btn('Usar uma foto','p-foto',{icon:'camera'})+'</p><input type="file" id="pt-foto" class="so-leitor" accept="image/*" data-field="p-foto" aria-label="Foto para o papel de parede">'+
+      (cenarios.length?sec('Cenários','<div class="temas">'+cenarios.map(c=>papel(c.id,c.nome,arquivoFundo(c.id,'deitado'),v.papel.tipo==='tema'&&v.papel.tema===c.id)).join('')+'</div><p class="campo-ajuda">Arte de <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a>, de uso livre.</p>'):'')+
+      sec('Cores e padrões','<p class="campo-ajuda">Escolha as cores e o desenho. O fundo muda na hora.</p><div class="tres">'+field('Desenho',seletor('padrao-tipo',PADROES,padrao.tipo))+field('Cor do fundo','<input type="color" data-field="p-padrao-c1" value="'+padrao.c1+'">')+field('Cor do desenho','<input type="color" data-field="p-padrao-c2" value="'+padrao.c2+'">')+'</div><p class="acoes">'+btn('Usar este fundo','p-padrao')+'</p>')+
+      sec(api.buscarImagens?'Foto ou imagem da internet':'Sua foto','<p class="acoes">'+btn('Usar uma foto','p-foto',{icon:'camera'})+'</p><input type="file" id="pt-foto" class="so-leitor" accept="image/*" data-field="p-foto" aria-label="Foto para o papel de parede">'+
         (api.buscarImagens?'<div class="busca-loja">'+field('Procurar imagens livres','<input type="search" id="pt-busca" maxlength="80" value="'+html(livres.q)+'" placeholder="dinosaur">')+btn('Procurar','p-imagens')+'</div><p class="campo-ajuda">Só imagens de uso livre, do Openverse. Funciona melhor em inglês. São 10 buscas novas por dia.</p>'+
           (livres.achados?livres.achados.length?'<div class="temas livres">'+livres.achados.map(x=>'<button type="button" data-action="p-imagem" data-value="'+html(x.id)+'" aria-label="Usar '+html(x.titulo||'imagem')+'"><img src="'+html(x.miniatura)+'" alt="" width="320" height="200" loading="lazy">'+html(x.titulo)+'</button>').join('')+'</div>':'<p class="vazio">Nada encontrado. Tente outra palavra.</p>':''):''))+
-      card('Tamanho dos apps','<div class="dial"><span aria-hidden="true">A</span><input type="range" min="72" max="220" step="4" data-field="p-tamanho" value="'+v.tamanho+'" aria-label="Tamanho dos apps"><span aria-hidden="true">A</span></div>'+
+      sec('Tamanho dos apps','<div class="dial"><span aria-hidden="true">A</span><input type="range" min="72" max="220" step="4" data-field="p-tamanho" value="'+v.tamanho+'" aria-label="Tamanho dos apps"><span aria-hidden="true">A</span></div>'+
         '<div class="duas">'+field('Formato do ícone',seletor('formato',[['original','Original'],['quadrado','Quadrado'],['arredondado','Arredondado'],['circulo','Circular']],v.formato))+marca('p-nomes','1','Mostrar nomes',v.nomes)+'</div>')+
-      card('Organização','<div class="duas">'+field('Passar de tela',seletor('navegacao',[['paginas','Páginas com setas'],['rolagem','Rolar para baixo']],v.navegacao))+field('Posição dos apps',seletor('posicao',[['topo','No alto'],['centro','No meio'],['baixo','Embaixo']],v.posicao))+'</div>'+
+      sec('Organização','<div class="duas">'+field('Passar de tela',seletor('navegacao',[['paginas','Páginas com setas'],['rolagem','Rolar para baixo']],v.navegacao))+field('Posição dos apps',seletor('posicao',[['topo','No alto'],['centro','No meio'],['baixo','Embaixo']],v.posicao))+'</div>'+
         '<p class="campo-ajuda">A ordem dos apps é a da tela <a href="#apps">Apps</a>.</p>')+
-      card('Grupos de apps',(v.grupos.length?'<ul class="app-lista">'+v.grupos.map(g=>'<li class="app-item"><div class="meta"><strong>'+html(g.nome)+'</strong><small>'+html(g.apps.map(id=>estado.apps.find(a=>a.id===id)?.nome).filter(Boolean).join(', '))+'</small></div><div class="acoes">'+
+      sec('Grupos de apps',(v.grupos.length?'<ul class="app-lista">'+v.grupos.map(g=>'<li class="app-item"><div class="meta"><strong>'+html(g.nome)+'</strong><small>'+html(g.apps.map(id=>estado.apps.find(a=>a.id===id)?.nome).filter(Boolean).join(', '))+'</small></div><div class="acoes">'+
         btn('Editar '+g.nome,'p-grupo',{icon:'lapis',glyph:true,value:g.id})+btn('Desfazer grupo '+g.nome,'p-grupo-tirar',{icon:'menos',glyph:true,value:g.id})+'</div></li>').join('')+'</ul>':'<p class="muted">Junte apps em uma pasta só. No tablet, um toque abre a pasta.</p>')+
         '<p class="acoes">'+btn('Criar grupo','p-grupo',{icon:'mais',value:'novo'})+'</p>')+
-      card('Animação',field('Estilo ao trocar de tela',seletor('animacao',ANIMACOES,v.animacao))+'<p class="acoes">'+btn('Ver animação','p-animar')+'</p>')+
-      card('Widgets','<div class="pt-marcas">'+WIDGETS.map(([id,nome])=>marca('p-widget',id,nome,v.widgets.includes(id))).join('')+'</div>'+
+      sec('Animação',field('Estilo ao trocar de tela',seletor('animacao',ANIMACOES,v.animacao))+'<p class="acoes">'+btn('Ver animação','p-animar')+'</p>')+
+      sec('Widgets','<div class="pt-marcas">'+WIDGETS.map(([id,nome])=>marca('p-widget',id,nome,v.widgets.includes(id))).join('')+'</div>'+
         (v.widgets.includes('personagem')?field('Personagem',seletor('personagem',estado.temas.map(t=>[t.id,t.rotuloPersonagem]),v.personagem)):''))+
-      card('Cores','<div class="duas">'+field('Texto','<input type="color" data-field="p-corTexto" value="'+v.corTexto+'">')+field('Cartões e grupos','<input type="color" data-field="p-corCartao" value="'+v.corCartao+'">')+'</div>')+'</div></div>';
+      sec('Cores','<div class="duas">'+field('Texto','<input type="color" data-field="p-corTexto" value="'+v.corTexto+'">')+field('Cartões e grupos','<input type="color" data-field="p-corCartao" value="'+v.corCartao+'">')+'</div>')+'</div></div>';
   }
 
   async function desenha(url,W,H,tipo,encaixe) {
