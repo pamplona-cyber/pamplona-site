@@ -79,8 +79,8 @@ function card(title, body, suffix='', className='') {
 function alertaConexao() {
   if (conectado()) return '';
   return '<div class="aviso atencao" role="status">'+ico('wifi')+
-    '<span>'+(!estado.tablet.macEncontrado?'Mac não encontrado. Deixe o Mac ligado e na mesma rede Wi-Fi.':'Tablet desconectado. Revise a conexão por cabo ou Wi-Fi.')+'</span>'+
-    link('Ajustes','ajustes','ajustes')+'</div>';
+    '<span>'+(!estado.tablet.macEncontrado?'Mac não encontrado. Deixe o Mac ligado e na mesma rede Wi-Fi.':estado.tablet.outraRede?'O Mac e o tablet precisam estar no mesmo Wi-Fi liberado, ou ligados pelo cabo.':'Tablet desconectado. Revise a conexão por cabo ou Wi-Fi.')+'</span>'+
+    (rota()==='ajustes'?'':link('Ajustes','ajustes','ajustes'))+'</div>';
 }
 function inicio() {
   const {tablet}=estado;
@@ -214,7 +214,7 @@ function ajustes() {
   return heading('Ajustes','Configure a conexão e o acesso da família.')+alertaConexao()+
     '<div class="painel-grade"><div class="pilha">'+
     card('Conexão','<p class="muted">'+html(s.aviso||'O tablet está pronto para receber mudanças.')+'</p>'+
-      (api.local?'<p class="muted">'+(s.semFio?'O controle sem cabo está ligado para o Wi-Fi de casa.':'Hoje o controle funciona só com o cabo.')+'</p><p class="acoes">'+btn(s.semFio?'Usar só com cabo':'Usar sem cabo','wifi',{value:s.semFio?'0':'1',cls:s.semFio?'':'primario',disabled:!conectado()})+'</p>':''),tag(...conexao()))+cardAparelhos()+
+      (api.local?!conectado()?(s.semFio?'':'<p class="muted">Para liberar o uso sem cabo, ligue o cabo uma vez. O botão aparece aqui.</p>'):'<p class="muted">'+(s.semFio&&!s.outraRede?'O controle sem cabo está ligado para o Wi-Fi de casa.':s.outraRede?'O Mac está em um Wi-Fi novo. Toque em Usar sem cabo para liberar esta rede no lugar da anterior.':'Hoje o controle funciona só com o cabo.')+'</p><p class="acoes">'+btn(s.semFio&&!s.outraRede?'Usar só com cabo':'Usar sem cabo','wifi',{value:s.semFio&&!s.outraRede?'0':'1',cls:s.semFio&&!s.outraRede?'':'primario'})+'</p>':''),tag(...conexao()))+cardAparelhos()+
     (api.abrirNoTablet?card('Apps e configurações do tablet','<p class="muted">Abra qualquer coisa do tablet e use por aqui, na Tela ao vivo. No próprio tablet, segure o cadeado por 3 segundos e digite a senha.</p><p class="acoes">'+btn('Configurações do tablet','abrir',{value:'com.android.settings',icon:'ajustes',disabled:!conectado()})+link('Todos os apps','apps','apps')+'</p>'):'')+
     card('Tela da criança','<p class="muted">'+(s.casaAtiva?'O tablet abre direto na tela com ícones grandes.':'O tablet está usando a tela de fábrica.')+'</p><p class="acoes">'+
       btn(s.casaAtiva?'Voltar à tela de fábrica':'Usar a tela da criança','casa',{value:s.casaAtiva?'0':'1',cls:s.casaAtiva?'':'primario',disabled:!conectado()})+'</p>',tag(s.casaAtiva?'Em uso':'Desligada',s.casaAtiva?'sucesso':'offline'))+
