@@ -187,7 +187,7 @@ export function criarPersonalizar({estado, api, ui, conectado, avisar, abrirDial
     catch { throw new Error('Não consegui abrir esta foto. Tente uma imagem JPG ou PNG.'); }
     finally { URL.revokeObjectURL(url); }
   }
-  async function carregar() { cenarios=await fetch('dados/cenarios.json').then(x=>x.json()).catch(()=>[]); const limpo=!alterado(); salvo={...copia(PADRAO),...await api.obterVisual()}; if(limpo||!historico.length) v=copia(salvo); }
+  async function carregar() { cenarios=await fetch('dados/cenarios.json').then(x=>x.json()).catch(()=>[]); const limpo=!alterado(); salvo={...copia(PADRAO),...await api.obterVisual()}; versao=Date.now(); if(limpo||!historico.length) v=copia(salvo); }
   addEventListener('resize',ajustar);
   return {view,actions,mexer,escolherFoto,carregar};
 }

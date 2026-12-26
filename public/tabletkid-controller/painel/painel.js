@@ -4,6 +4,7 @@ import {criarSenhas} from './senhas.js';
 import {criarTempo} from './tempo.js';
 import {criarAvisos} from './avisos.js';
 import {criarConexao} from './conexao.js';
+import {criarPuxar} from './atualizar.js';
 
 const telas = {
   inicio:['Início','inicio'], 'ao-vivo':['Tela ao vivo','tela'], apps:['Apps','apps'], loja:['Loja','busca'],
@@ -69,9 +70,9 @@ function escreverAviso(texto) {
 function cabecalho() {
   document.querySelector('#topo').innerHTML =
     '<a href="#inicio" class="brand"><img src="../marca/favicon.svg?v=2" alt="" width="56" height="56"><b>Tablekids <small>Controller</small></b></a>'+
-    '<div class="topo-acao">'+tag(...conexao())+btn('Abrir menu','menu',{icon:'menu',glyph:true}).replace('<button ','<button id="menu-mobile" aria-controls="navegacao" aria-expanded="'+(nav.dataset.aberto==='true')+'" ')+ '</div>';
+    '<div class="topo-acao">'+tag(...conexao())+btn('Atualizar tudo','atualizar',{icon:'girar',glyph:true,cls:'so-largo',title:'Atualizar tudo'})+btn('Abrir menu','menu',{icon:'menu',glyph:true}).replace('<button ','<button id="menu-mobile" aria-controls="navegacao" aria-expanded="'+(nav.dataset.aberto==='true')+'" ')+ '</div>';
   nav.innerHTML = Object.entries(telas).map(([id,[label,icon]]) =>
-    '<a class="link" href="#'+id+'"'+(rota()===id?' aria-current="page"':'')+'>'+ico(icon)+label+'</a>').join('');
+    '<a class="link" href="#'+id+'"'+(rota()===id?' aria-current="page"':'')+'>'+ico(icon)+label+'</a>').join('')+'<button type="button" class="link so-estreito" data-action="atualizar">'+ico('girar')+'Atualizar tudo</button>';
 }
 
 function card(title, body, suffix='', className='') {
@@ -274,6 +275,43 @@ async function carregar() {
   render();
   if(estado.tablet) { tempo.atualizar(); vinculo.verificar(); }
 }
+/** Redesenha sem perder a rolagem, o que foi digitado nos formulários nem o campo em uso. */
+function redesenhar() {
+  const y=document.scrollingElement.scrollTop, foco=document.activeElement, chave=main.contains(foco)&&(foco.dataset.field?'[data-field="'+CSS.escape(foco.dataset.field)+'"]':foco.name?'[name="'+CSS.escape(foco.name)+'"]':'');
+  const cursor=chave&&/^(text|search)$/.test(foco.type)?[foco.selectionStart,foco.selectionEnd]:null;
+  const escritos=[...main.querySelectorAll('form input[name]')].map(i=>[i.form.dataset.action,i.name,i.value]);
+  render();
+  for (const [a,n,v] of escritos) { const i=main.querySelector('form[data-action="'+a+'"] input[name="'+n+'"]'); if (i) i.value=v; }
+  if (chave) { const e=main.querySelector(chave); e?.focus({preventScroll:true}); if (cursor) e?.setSelectionRange?.(...cursor); }
+  document.scrollingElement.scrollTop=y;
+}
+const livreParaMudar=()=>!tarefa&&!dialogo.open&&!estado.arrastando&&estado.upload.status!=='enviando';
+let buscando=null, ultimaBusca=0;
+/** Busca tudo de novo sem fechar a tela. Edições ainda não enviadas (Personalizar e Tempo) continuam como estão. */
+async function atualizarTudo() {
+  if (estado.carregando||estado.erro||estado.login||!estado.tablet) return carregar();
+  const antes=estado.apps, ids=new Set(antes.map(a=>a.id));
+  try {
+    const tablet=await api.obterTablet();
+    const [lista,jogos,temas,ponte]=await Promise.all([api.listarApps(),api.listarJogos(),api.listarTemas(),api.verPonte?.(),estudio.carregar(),tempo.carregar(),avisos.carregar()]);
+    while (tarefa) await new Promise(ok=>setTimeout(ok,150));
+    Object.assign(estado,{tablet,jogos,temas,ponte});
+    if (estado.apps===antes&&conectado()) estado.apps=lista; // se algo mudou nesse meio-tempo, vale o mais novo
+    ultimaBusca=Date.now();
+    redesenhar(); tempo.atualizar(); vinculo.verificar();
+    const novos=ids.size?estado.apps.filter(a=>!ids.has(a.id)).length:0;
+    escreverAviso(!tablet.macEncontrado?'Mac não encontrado. Mostrando os últimos dados.':!conectado()?'Atualizado. O tablet está desconectado.':novos?'Atualizado. '+(novos===1?'1 app novo.':novos+' apps novos.'):'Tudo atualizado.');
+  } catch(error) { if (error.login) return carregar(); escreverAviso(error.message); }
+}
+/** Ao entrar em uma aba que mostra apps, ou ao voltar ao painel: procura apps instalados ou removidos por fora. */
+async function conferirApps() {
+  if (buscando||!conectado()||estado.carregando||estado.erro||!['apps','personalizar'].includes(rota())||!livreParaMudar()||Date.now()-ultimaBusca<4000) return;
+  const antes=estado.apps; ultimaBusca=Date.now();
+  buscando=api.listarApps().then(lista=>{
+    if (!conectado()||!livreParaMudar()||estado.apps!==antes||JSON.stringify(lista)===JSON.stringify(antes)) return;
+    estado.apps=lista; if (['apps','personalizar'].includes(rota())) redesenhar();
+  }).catch(()=>{}).finally(()=>{ buscando=null; });
+}
 function abrirDialogo(title, content, action, label='Confirmar') {
   operacaoDialogo=action;
   dialogo.innerHTML='<form data-action="dialogo"><h2 id="titulo-dialogo">'+html(title)+'</h2>'+content+
@@ -329,6 +367,7 @@ const actions={
     if(open) nav.querySelector('[aria-current]')?.focus();
   },
   recarregar:carregar,
+  atualizar() { nav.dataset.aberto='false'; cabecalho(); setTimeout(puxar.disparar); },
   async casa(valor) { estado.tablet={...estado.tablet,...await api.usarTelaDaCrianca(valor==='1')}; render({focus:'[data-action="casa"]'}); escreverAviso(valor==='1'?'Tela da criança ligada.':'Tela de fábrica de volta.'); },
   async espelho() {
     const s=estado.espelho;
@@ -537,6 +576,7 @@ window.addEventListener('hashchange',()=>{
   }
   nav.dataset.aberto='false';
   render({focus:'main',reset:true});
+  conferirApps();
 });
 window.addEventListener('storage',async event=>{
   if(!['tablekids-v1:apps','tablekids-v1:config'].includes(event.key)||estado.carregando||estado.erro) return;
@@ -559,7 +599,9 @@ let saiu=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden) saiu=Date.now();
   else if(!api.local&&!api.demonstracao&&saiu&&Date.now()-saiu>6e5&&['inicio','ajustes'].includes(rota())&&!tarefa&&!dialogo.open) location.reload();
+  else conferirApps();
 });
+const puxar=criarPuxar({main,atualizar:atualizarTudo,pode:()=>livreParaMudar()&&!estado.espelho.ampliada&&nav.dataset.aberto!=='true'});
 // Percebe quando o cabo sai ou volta.
 setInterval(async()=>{
   if(document.hidden||tarefa||dialogo.open||estado.carregando||estado.erro||estado.upload.status==='enviando') return;
@@ -567,7 +609,7 @@ setInterval(async()=>{
   if(tarefa) return;
   if(!agora) return carregar();
   estado.tablet=agora;
-  if(antes!==agora.conexao+agora.macEncontrado+(agora.wifi?.id||'')) carregar(); else tempo.atualizar();
+  if(antes!==agora.conexao+agora.macEncontrado+(agora.wifi?.id||'')) carregar(); else { tempo.atualizar(); if(Date.now()-ultimaBusca>3e4) conferirApps(); }
 },8000);
 
 // Arrastar ou girar a roda do mouse sobre a imagem rola a tela do tablet.
