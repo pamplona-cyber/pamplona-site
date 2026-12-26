@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tablekids: controle o tablet da criança pelo celular</title>
+<meta name="description" content="Escolha os apps, o visual e o tempo de uso de um tablet Android infantil, pelo Mac ou pelo iPhone. Veja a demonstração.">
+<link rel="canonical" href="https://pamplona.ia.br/tablekids/">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:url" content="https://pamplona.ia.br/tablekids/">
+<meta property="og:title" content="Tablekids: controle o tablet da criança pelo celular"><meta property="og:description" content="Apps, visual e tempo de uso de um tablet Android infantil, pelo Mac ou pelo iPhone.">
+<meta property="og:image" content="https://pamplona.ia.br/tablekids/compartilhar.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#8fd3f4">
+<link rel="icon" href="/tabletkid-controller/marca/app-icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/tabletkid-controller/marca/apple-touch-icon-180.png">
+<link rel="preload" href="/tabletkid-controller/compartilhado/fontes/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css"><script type="module" src="pagina.js"></script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Ir para o conteúdo</a>
+<header class="topo"><div class="larg">
+  <a class="marca" href="#conteudo"><img src="/tabletkid-controller/marca/app-icon.svg" alt="" width="36" height="36">Tablekids</a>
+  <nav aria-label="Partes da página"><a href="#tempo">Tempo de uso</a><a href="#conexao">Conexão</a><a href="#senhas">Senhas</a><a href="#detalhes">Detalhes</a></nav>
+  <a class="botao pequeno" href="/tabletkid-controller/demo/painel/">Abrir a demo<span>nstração</span></a>
+</div></header>
+
+<main id="conteudo">
+<section class="abre"><div class="larg">
+  <div class="abre-texto">
+    <h1>O tablet da criança, comandado pelo seu celular</h1>
+    <div><p>Você escolhe os apps, o visual e o tempo de uso de um tablet Android. A criança só vê o que você liberou.</p>
+    <p class="acoes"><a class="botao" href="/tabletkid-controller/demo/painel/">Abrir a demonstração</a></p></div>
+  </div>
+  <div class="palco">
+    <div class="fone"><div class="fone-tela">
+      <div class="fone-topo"><b>Temas</b><span><i></i>Conectado</span></div>
+      <div class="temas" id="temas" role="group" aria-label="Tema do tablet"></div>
+    </div></div>
+    <div class="sinal" aria-hidden="true"><i></i></div>
+    <div class="tablet"><div class="vidro" id="pt" role="group" aria-label="Tela do tablet. Arraste os apps para mudar de lugar."></div></div>
+  </div>
+  <p class="dica" id="dica" aria-live="polite">Troque o tema e veja o tablet mudar. Arraste um app, pare em cima de outro e solte: vira uma pasta.</p>
+</div></section>
+
+<section class="tempo" id="tempo"><div class="larg">
+  <div class="cab"><h2>Tempo de uso com hora para começar, pausar e acabar</h2>
+  <p>As regras ficam no próprio tablet e valem mesmo com o Mac desligado. Feriados e férias podem ter as suas.</p></div>
+  <div class="abas" role="group" aria-label="Tipo de dia" id="dias"><button type="button" aria-pressed="true" data-dia="aula">Dia de aula</button><button type="button" aria-pressed="false" data-dia="fds">Fim de semana</button><button type="button" aria-pressed="false" data-dia="ferias">Férias</button></div>
+  <div class="regua" id="regua"></div>
+  <dl class="regras" id="regras"></dl>
+  <div class="pedido" id="pedido"><img src="/tabletkid-controller/marca/app-icon.svg" alt="" width="44" height="44"><div><b>Leo pediu mais 30 min</b><span>O aviso chega no seu iPhone. A resposta vale na hora.</span></div>
+    <div class="acoes"><button type="button" class="botao" data-pedido="sim">Liberar 30 min</button><button type="button" class="botao claro" data-pedido="nao">Agora não</button></div></div>
+</div></section>
+
+<section class="conexao" id="conexao"><div class="larg">
+  <div class="cab"><h2>Sem Wi-Fi, suas mudanças ficam guardadas</h2>
+  <p>O painel continua aberto com a última situação do tablet. Mude o que quiser e reconecte quando puder.</p></div>
+  <div class="rota" id="rota">
+    <div class="no"><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2" width="11" height="20" rx="3"/><path d="M10.5 5h3"/></svg><b>iPhone</b><small>entra com código de uso único</small></div>
+    <div class="fio"><i></i><i></i></div>
+    <div class="no"><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="11" rx="2"/><path d="M2 19h20"/></svg><b>Mac</b><small>guarda a fila e fala com o tablet</small></div>
+    <div class="fio corta"><i></i><i></i></div>
+    <div class="no"><svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M8 10v.01M12 10v.01M16 10v.01M8 14v.01M12 14v.01M16 14v.01"/></svg><b>Tablet</b><small>por cabo ou Wi-Fi de confiança</small></div>
+  </div>
+  <div class="mesa">
+    <div class="mudancas"><h3>Mude algo no painel</h3><div id="mudancas"></div></div>
+    <div class="fila"><div class="fila-topo"><h3 id="estado" aria-live="polite">Tablet não conectado</h3><button type="button" class="botao" id="ligar">Reconectar</button></div><ul id="fila"></ul></div>
+  </div>
+</div></section>
+
+<section class="senhas" id="senhas"><div class="larg duas">
+  <div><h2>Senhas de bichos, para quem ainda não lê</h2>
+    <p>A criança entra com a senha dela. A área dos pais e a reorganização dos apps pedem a senha dos adultos.</p>
+    <div class="tipos" id="tipos" role="group" aria-label="Tipo de senha"></div></div>
+  <div class="cartao-senha"><b id="senha-titulo">Oi, Leo! Qual é a sua senha?</b><div class="pontos" id="pontos" aria-live="polite"></div><div class="teclas" id="teclas"></div></div>
+</div></section>
+
+<section class="detalhes" id="detalhes"><div class="larg">
+  <h2>O que mais o painel faz</h2>
+  <dl>
+    <div><dt>Tela ao vivo</dt><dd>Veja o tablet no painel e toque nele de longe.</dd></div>
+    <div><dt>15 temas e 11 cenários</dt><dd>Ou uma foto da família como fundo.</dd></div>
+    <div><dt>Lojas com você</dt><dd>Play Store e F-Droid abrem pelo painel. App novo fica escondido até você liberar.</dd></div>
+    <div><dt>Apagar sem susto</dt><dd>Só apaga quem segura Confirmar por 2 segundos.</dd></div>
+    <div><dt>Redes de confiança</dt><dd>Em Wi-Fi público, o painel avisa do risco antes de conectar.</dd></div>
+    <div><dt>Family Link</dt><dd>Os dois convivem, com as opções do desenvolvedor liberadas pelo responsável.</dd></div>
+    <div><dt>Sem anúncios</dt><dd>A tela inicial do Tablekids nem pede acesso à internet.</dd></div>
+    <div><dt>58 KB</dt><dd>É o tamanho do app no tablet. Cabe em aparelho simples e com pouca memória.</dd></div>
+  </dl>
+</div></section>
+
+<section class="fecha"><div class="larg">
+  <h2>Mexa no painel agora mesmo</h2>
+  <p>A demonstração abre no navegador, com um tablet de mentira. Nada é instalado.</p>
+  <p class="acoes"><a class="botao" href="/tabletkid-controller/demo/painel/">Abrir a demonstração</a></p>
+  <dl><div><dt>Tablet</dt><dd>Android 13. Testado em um Multilaser M7.</dd></div><div><dt>Computador</dt><dd>Um Mac ligado, com o Tablekids aberto.</dd></div><div><dt>Celular</dt><dd>iPhone, pelo navegador, com atalho na Tela de Início.</dd></div><div><dt>Situação</dt><dd>Em desenvolvimento. Ainda não está à venda.</dd></div></dl>
+</div></section>
+</main>
+<footer><div class="larg"><span>Tablekids é um projeto da <a href="/">Pamplona Filmes</a>, Fortaleza</span><a href="/tabletkid-controller/painel/">Já uso: entrar no painel</a></div></footer>
+</body></html>
