@@ -1,0 +1,21 @@
+{
+  "id": "blocos-de-montar",
+  "nome": "Blocos de montar",
+  "cores": {
+    "fundo": "#8FD3F4",
+    "cartao": "#FFFFFF",
+    "texto": "#17324A",
+    "destaque": "#E23B2E"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "bloco",
+    "mostrarNome": true
+  },
+  "som": false
+}

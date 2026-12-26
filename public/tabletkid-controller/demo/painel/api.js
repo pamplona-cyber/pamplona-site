@@ -2,6 +2,8 @@
 import * as s from './api-simulada.js';
 export * from './api-simulada.js';
 export const demonstracao = true;
+export const desconectarTablet = () => s.atualizarConexao('desconectado').then(obterTablet);
+export const buscarTablet = () => s.atualizarConexao('cabo').then(() => ({achou:true, enviadas:0, texto:'Tablet conectado.', passos:[]}));
 const CASA = 'tablekids-v1:casa', VISUAL = 'tablekids-v1:visual';
 export async function obterTablet() {
   const t = await s.obterTablet();
@@ -9,7 +11,8 @@ export async function obterTablet() {
 }
 export async function usarTelaDaCrianca(ativa) { localStorage.setItem(CASA, ativa ? '1' : '0'); return {casaAtiva:ativa}; }
 export async function obterVisual() { try { return JSON.parse(localStorage.getItem(VISUAL)) || {}; } catch { return {}; } }
-export async function salvarVisual(visual, imagens) {
+export async function salvarVisual(visual, imagens, ordem) {
+  if (ordem) await s.reordenarApps(ordem);
   localStorage.setItem(VISUAL, JSON.stringify(visual));
   if (visual.papel.tipo === 'foto') for (const k of ['deitado', 'emPe']) if (imagens[k]) localStorage.setItem(VISUAL + k, imagens[k]);
   return visual;

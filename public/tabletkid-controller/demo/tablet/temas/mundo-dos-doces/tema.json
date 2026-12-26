@@ -1,0 +1,21 @@
+{
+  "id": "mundo-dos-doces",
+  "nome": "Mundo dos doces",
+  "cores": {
+    "fundo": "#FFE3EE",
+    "cartao": "#FFFFFF",
+    "texto": "#5A2340",
+    "destaque": "#FF6FA5"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

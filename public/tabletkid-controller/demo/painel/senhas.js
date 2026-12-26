@@ -8,7 +8,7 @@ const TIPOS={
   comidas:['Comidas',['🍎','🍌','🍇','🍓','🍉','🍍','🥕','🌽','🍕'],['Maçã','Banana','Uva','Morango','Melancia','Abacaxi','Cenoura','Milho','Pizza']],
   veiculos:['Veículos',['🚗','🚌','🚀','🚲','🚂','🚁','⛵','🚒','🚜'],['Carro','Ônibus','Foguete','Bicicleta','Trem','Helicóptero','Barco','Bombeiros','Trator']]
 };
-export function criarSenhas({estado,api,ui,conectado,avisar,render}) {
+export function criarSenhas({estado,api,ui,pode,feito,render}) {
   const {html,btn,secao,field,opt,heading,tag,alertaConexao}=ui;
   const novo=quem=>({quem,passo:'',tipo:quem==='adultos'?'numeros':'bichos',embaralhar:false,atual:'',nova:'',repetir:'',erro:''});
   const f={adultos:novo('adultos'),crianca:novo('crianca')};
@@ -26,7 +26,7 @@ export function criarSenhas({estado,api,ui,conectado,avisar,render}) {
     if (!x.passo) return '<div class="duas">'+field('Tipo de senha','<select data-field="s-tipo" data-quem="'+x.quem+'">'+Object.entries(TIPOS).map(([k,v])=>opt(k,v[0],x.tipo)).join('')+'</select>')+
       '<label class="opcao"><input type="checkbox" data-field="s-embaralhar" data-quem="'+x.quem+'"'+(x.embaralhar?' checked':'')+(x.tipo==='desenho'?' disabled':'')+'>Trocar as teclas de lugar</label></div>'+
       (TIPOS[x.tipo][1]?'<p class="senha-feita" aria-hidden="true">'+TIPOS[x.tipo][1].map((s,i)=>'<span'+cor(x.tipo,i)+'>'+s+'</span>').join('')+'</p>':'')+
-      '<p class="acoes">'+btn(rotulo,'s-comecar',{value:x.quem,cls:'primario',disabled:!conectado()})+(x.quem==='crianca'&&estado.tablet.senhaCrianca?btn('Tirar a senha','s-tirar',{disabled:!conectado()}):'')+'</p>';
+      '<p class="acoes">'+btn(rotulo,'s-comecar',{value:x.quem,cls:'primario',disabled:!pode()})+(x.quem==='crianca'&&estado.tablet.senhaCrianca?btn('Tirar a senha','s-tirar',{disabled:!pode()}):'')+'</p>';
     const tipo=x.passo==='atual'?estado.tablet.tipoSenha:x.tipo;
     return '<h3>'+{atual:'Senha atual',nova:'Nova senha',repetir:'Repita a nova senha'}[x.passo]+'</h3>'+teclado(x,tipo)+(x.erro?'<p role="alert" class="aviso erro">'+html(x.erro)+'</p>':'')+
       '<p class="acoes">'+btn('Cancelar','s-cancelar',{value:x.quem})+(tipo==='numeros'?'':btn('Limpar','s-limpar',{value:x.quem,disabled:!x[x.passo]}))+btn(x.passo==='repetir'?'Salvar senha':'Continuar','s-seguir',{value:x.quem,cls:'primario'})+'</p>';
@@ -59,12 +59,12 @@ export function criarSenhas({estado,api,ui,conectado,avisar,render}) {
       else if (x.passo==='nova') { if (x.tipo==='numeros'&&!/^\d*$/.test(x.nova)) x.erro='Use só números.'; else if (x.nova.length<minimo(q)) x.erro='Use pelo menos '+minimo(q)+'.'; else x.passo='repetir'; }
       else if (x.nova!==x.repetir) Object.assign(x,{erro:'As duas não ficaram iguais. Comece a nova senha outra vez.',nova:'',repetir:'',passo:'nova'});
       else {
-        try { await api.salvarSenha({quem:q,tipo:x.tipo,embaralhar:x.embaralhar,atual:x.atual,nova:x.nova}); f[q]={...novo(q),tipo:x.tipo,embaralhar:x.embaralhar}; estado.tablet=await api.obterTablet(); avisar('Senha salva e enviada ao tablet.'); }
+        try { await api.salvarSenha({quem:q,tipo:x.tipo,embaralhar:x.embaralhar,atual:x.atual,nova:x.nova}); f[q]={...novo(q),tipo:x.tipo,embaralhar:x.embaralhar}; estado.tablet=await api.obterTablet(); feito('Senha salva e enviada ao tablet.'); }
         catch(e) { Object.assign(x,{erro:e.message,atual:'',nova:'',repetir:'',passo:q==='adultos'&&estado.tablet.temSenha?'atual':'nova'}); }
       }
       abre(f[q]);
     },
-    async 's-tirar'(){ await api.salvarSenha({quem:'crianca',remover:true}); estado.tablet=await api.obterTablet(); render(); avisar('O tablet abre sem senha.'); }
+    async 's-tirar'(){ await api.salvarSenha({quem:'crianca',remover:true}); estado.tablet=await api.obterTablet(); render(); feito('O tablet abre sem senha.'); }
   };
   function mexer(input) {
     const c=input.dataset.field; if (!c?.startsWith('s-')) return; const x=f[input.dataset.quem];

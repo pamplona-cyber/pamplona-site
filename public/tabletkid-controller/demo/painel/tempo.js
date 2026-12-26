@@ -6,7 +6,7 @@ const hora=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padSt
 const dataBr=s=>s.split('-').reverse().slice(0,2).join('/');
 const MOTIVO={travado:'Bloqueado por você',cedo:'Fora do horário',tarde:'Fora do horário',dia:'O tempo de hoje acabou',pausa:'Em descanso',folga:'Dia sem tablet'};
 
-export function criarTempo({estado,api,ui,conectado,avisar,abrirDialogo,render}) {
+export function criarTempo({estado,api,ui,conectado,pode,feito,avisar,abrirDialogo,render}) {
   const {html,btn,card,secao,field,opt,heading,tag,ico,alertaConexao}=ui;
   let salvo=null, r=null, tipo='';
   const mudou=()=>JSON.stringify(r)!==JSON.stringify(salvo), uso=()=>estado.tablet?.uso;
@@ -21,7 +21,7 @@ export function criarTempo({estado,api,ui,conectado,avisar,abrirDialogo,render})
     return salvo.modelos.find(m=>m.id===id);
   }
   function agora() {
-    const u=uso(), on=conectado(), extras='<p class="acoes">'+[15,30,60].map(m=>btn('+ '+duracao(m),'t-extra',{value:m,disabled:!on})).join('')+btn('Livre hoje','t-extra',{value:1440,disabled:!on})+'</p>';
+    const u=uso(), on=pode(), extras='<p class="acoes">'+[15,30,60].map(m=>btn('+ '+duracao(m),'t-extra',{value:m,disabled:!on})).join('')+btn('Livre hoje','t-extra',{value:1440,disabled:!on})+'</p>';
     const travar='<p class="acoes">'+(u?.travado?btn('Liberar o tablet','t-acao',{value:'soltar',cls:'primario',disabled:!on}):btn('Bloquear agora','t-acao',{value:'travar',icon:'cadeado',disabled:!on}))+'</p>';
     if (!salvo.ligado) return card('Agora','<p class="muted">Os limites estão desligados. O tablet pode ser usado a qualquer hora.</p>'+travar,tag(u?.travado?'Bloqueado':'Sem limites',u?.travado?'atencao':'offline','relogio'));
     const m=hoje(), usado=Math.floor((u?.usado||0)/60000), livre=!u?.motivo;
@@ -30,10 +30,10 @@ export function criarTempo({estado,api,ui,conectado,avisar,abrirDialogo,render})
       (m.total>0&&m.total<1440?'<progress max="'+m.total+'" value="'+Math.min(usado,m.total)+'" aria-label="Tempo usado hoje"></progress>':'')+
       '<p>'+(!u?'O tablet ainda não informou o uso de hoje.':u.adulto?'Um adulto está usando. O tempo não está contando.':livre?(resta>=720?'Livre até amanhã.':(u.noExtra?'Usando tempo extra. ':'')+'Restam '+duracao(resta)+' antes da próxima parada.'):MOTIVO[u.motivo]+'.'+(volta?' Volta '+(volta.toDateString()===new Date().toDateString()?'':volta.toLocaleDateString('pt-BR',{weekday:'long'})+' ')+'às '+volta.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':''))+'</p>'+
       '<p class="campo-ajuda">Regra de hoje: '+html(m.nome)+', '+resumo(m)+'.</p><h3>Dar tempo extra</h3>'+extras+travar+
-      (u&&on&&!u.guarda?'<p class="aviso atencao">'+ico('relogio')+'<span>O controle de tempo está parado no tablet. Abra a tela inicial dele para religar.</span></p>':''),
-      tag(!on?'Sem conexão':u?.adulto?'Uso de adulto':livre?'Liberado':'Bloqueado',!on?'offline':livre?'sucesso':'atencao','relogio'));
+      (u&&conectado()&&!u.guarda?'<p class="aviso atencao">'+ico('relogio')+'<span>O controle de tempo está parado no tablet. Abra a tela inicial dele para religar.</span></p>':''),
+      tag(!conectado()?'Último dado':u?.adulto?'Uso de adulto':livre?'Liberado':'Bloqueado',!conectado()?'offline':livre?'sucesso':'atencao','relogio'));
   }
-  const situacao=()=>tag(mudou()?'Alterações pendentes':'Regras salvas',mudou()?'atencao':'sucesso',mudou()?'lapis':'check')+'<div class="acoes">'+btn('Desfazer','t-desfazer',{icon:'desfazer',disabled:!mudou()})+btn('Salvar regras','t-salvar',{cls:'primario',disabled:!mudou()||!conectado()})+'</div>';
+  const situacao=()=>tag(mudou()?'Alterações pendentes':'Regras salvas',mudou()?'atencao':'sucesso',mudou()?'lapis':'check')+'<div class="acoes">'+btn('Desfazer','t-desfazer',{icon:'desfazer',disabled:!mudou()})+btn('Salvar regras','t-salvar',{cls:'primario',disabled:!mudou()||!pode()})+'</div>';
   /** Um tipo de dia por vez. Os quatro primeiros são fixos; os criados aqui podem mudar de nome e ser apagados. */
   const FIXOS=['normal','fds','feriado','ferias'];
   const datasDe=id=>r.datas.map((d,i)=>[d,i]).filter(([d])=>d.modelo===id);
@@ -58,7 +58,7 @@ export function criarTempo({estado,api,ui,conectado,avisar,abrirDialogo,render})
   }
   function view() {
     if (!r) return heading('Tempo','Carregando.');
-    return heading('Tempo','Defina quando e por quanto tempo o '+html(estado.tablet.crianca)+' usa o tablet.',btn(salvo.ligado?'Desligar limites':'Ligar limites','t-ligar',{cls:salvo.ligado?'':'primario',disabled:!conectado()}))+alertaConexao()+
+    return heading('Tempo','Defina quando e por quanto tempo o '+html(estado.tablet.crianca)+' usa o tablet.',btn(salvo.ligado?'Desligar limites':'Ligar limites','t-ligar',{cls:salvo.ligado?'':'primario',disabled:!pode()}))+alertaConexao()+
       '<div class="pilha tempo-pilha"><div id="tempo-agora">'+agora()+'</div>'+
       secao('por-dias','Bloqueio por dias',porDias())+
       secao('recado','Recado na tela de descanso',field('Frase que aparece quando o tempo acaba','<input maxlength="80" data-field="t-mensagem" value="'+html(r.mensagem)+'" placeholder="Vamos brincar de outra coisa?">'))+'</div>'+
@@ -66,8 +66,8 @@ export function criarTempo({estado,api,ui,conectado,avisar,abrirDialogo,render})
   }
   const sit=()=>{ const e=document.querySelector('#tempo-situacao'); if(e) { e.innerHTML=situacao(); e.hidden=!mudou(); } };
   const limpo=v=>{ const c=copia(v); delete c.feriados; return c; };
-  async function gravar(v,texto) { salvo=await api.salvarTempo(limpo(v)); estado.tablet=await api.obterTablet(); avisar(texto); }
-  async function acao(a,minutos,texto) { estado.tablet={...estado.tablet,...await api.tempoAcao(a,minutos)}; atualizar(); avisar(texto); }
+  async function gravar(v,texto) { salvo=await api.salvarTempo(limpo(v)); estado.tablet=await api.obterTablet(); feito(texto); }
+  async function acao(a,minutos,texto) { estado.tablet={...estado.tablet,...await api.tempoAcao(a,minutos)}; atualizar(); feito(texto); }
   const actions={
     async 't-ligar'(){ const l=!salvo.ligado; await gravar({...salvo,ligado:l},l?'Limites ligados no tablet.':'Limites desligados.'); r={...r,ligado:l}; render({focus:'[data-action="t-ligar"]'}); },
     't-extra':m=>acao('extra',+m,+m>=1440?'Tablet livre hoje.':'Mais '+duracao(+m)+' liberados.'),

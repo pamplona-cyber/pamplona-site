@@ -7,24 +7,33 @@ async function pedir(caminho, corpo) {
   let r;
   try {
     r = await fetch(BASE + caminho, corpo === undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json','X-Tablekids':'1'}, body:JSON.stringify(corpo)});
-  } catch { throw new Error('Mac não encontrado. Confira se o painel está aberto no Mac.'); }
+  } catch { throw Object.assign(new Error('Mac não encontrado. Confira se o painel está aberto no Mac.'), {semMac:true}); }
   const dados = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(dados.erro || 'Algo deu errado. Tente de novo.'), {login:dados.login === true});
+  if (!r.ok) throw Object.assign(new Error(dados.erro || 'Algo deu errado. Tente de novo.'), {login:dados.login === true, semMac:r.status === 503 || (!local && r.status === 504)});
   return dados;
+}
+// O que foi visto por último fica neste aparelho: sem o Mac, o painel ainda abre e mostra como estava.
+const GUARDA = 'tablekids-ultimo:';
+const guardar = (k, v) => { try { localStorage.setItem(GUARDA + k, JSON.stringify(v)); } catch {} return v; };
+const guardado = k => { try { return JSON.parse(localStorage.getItem(GUARDA + k)); } catch { return null; } };
+async function ver(caminho) {
+  try { return guardar(caminho, await pedir(caminho)); }
+  catch (erro) { const v = erro.semMac && guardado(caminho); if (v) return v; throw erro; }
 }
 const json = async url => (await fetch(url)).json();
 export async function obterTablet() {
   try {
     const config = ultimo?.config || await json('../tablet/dados/config.json');
-    const t = await pedir('tablet');
+    const t = guardar('tablet', await pedir('tablet'));
     ultimo = {...t, config:{...config, nome:t.crianca}};
   } catch (erro) {
-    if (!ultimo || erro.login) throw erro;
+    if (erro.login) throw erro;
+    if (!ultimo) { const t = guardado('tablet'); if (!t || !erro.semMac) throw erro; ultimo = {...t, config:{nome:t.crianca}}; }
     ultimo = {...ultimo, macEncontrado:false, conexao:'desconectado'};
   }
   return ultimo;
 }
-export async function listarApps() { return (await obterTablet()).conexao === 'desconectado' ? [] : comIcones(await pedir('apps')); }
+export const listarApps = async () => comIcones(await ver('apps'));
 const comIcones = apps => apps.map(a => ({...a, icone:BASE + a.icone.slice(5)}));
 export const mudarVisibilidade = (id, visivel) => pedir('visibilidade', {id, visivel:Boolean(visivel)}).then(comIcones);
 export const reordenarApps = ids => pedir('ordem', {ids}).then(comIcones);
@@ -50,13 +59,13 @@ export const enviarJogo = testarJogo;
 export async function listarTemas() {
   return Promise.all((await json('dados/temas.json')).map(async t => ({...t, dados:await json('../tablet/temas/' + encodeURIComponent(t.id) + '/tema.json')})));
 }
-export const obterVisual = () => pedir('visual');
-export const salvarVisual = (visual, imagens) => pedir('visual', {visual, imagens});
+export const obterVisual = () => ver('visual');
+export const salvarVisual = (visual, imagens, ordem) => pedir('visual', {visual, imagens, ordem});
 export const imagemVisual = (qual, versao) => BASE + 'visual/imagem?n=' + qual + '&v=' + versao;
 export const enviarComando = (comando, detalhes = {}) => pedir('comando', {comando, ...detalhes});
 export const urlCaptura = () => BASE + 'captura?' + Date.now();
 export const entrar = (codigo, nome) => pedir('entrar', {codigo, nome});
-export const sair = () => pedir('sair', {});
+export const sair = () => pedir('sair', {}).finally(() => { for (const k of Object.keys(localStorage)) if (k.startsWith(GUARDA)) localStorage.removeItem(k); });
 export const verAvisos = () => local ? null : pedir('avisos');
 export const gravarAvisos = assinatura => pedir('avisos', {assinatura});
 export const contarAvisos = situacao => pedir('avisos/situacao', {situacao});
@@ -67,16 +76,18 @@ export const convidarAparelho = () => pedir('ponte/convite', {});
 export const removerAparelho = id => pedir('ponte/remover', {id});
 export const abrirNoTablet = d => pedir('abrir', d);
 export const buscarLoja = q => pedir('loja/buscar', {q});
-export const instalarDaLoja = id => pedir('loja/instalar', {id});
+export const instalarDaLoja = (id, nome) => pedir('loja/instalar', {id, nome});
 export const estadoDaLoja = () => pedir('loja/estado');
 export const buscarImagens = q => pedir('imagens/buscar', {q});
 export const baixarImagem = async id => (await pedir('imagens/baixar', {id})).imagem;
 export const usarWifi = () => pedir('wifi', {});
 export const classificarRede = d => pedir('rede', d);
 export const buscarTablet = () => pedir('buscar', {});
+export const desconectarTablet = () => pedir('desconectar', {});
+export const mexerFila = d => pedir('fila', d);
 export const atualizarApp = () => pedir('atualizar-app', {});
 export const salvarSenha = d => pedir('senha', d);
-export const verTempo = () => pedir('tempo');
+export const verTempo = () => ver('tempo');
 export const salvarTempo = d => pedir('tempo', d);
 export const tempoAcao = (acao, minutos = 0) => pedir('tempo/acao', {acao, minutos});
 export async function capturarTela() {

@@ -33,6 +33,7 @@ export function criarPuxar({main, pode, atualizar}) {
     toque=e.touches.length===1&&livre(e.target)?{x:e.touches[0].clientX,y:e.touches[0].clientY,d:0,certo:false}:null;
   },{passive:true});
   document.addEventListener('touchmove',e=>{
+    if (toque&&document.body.classList.contains('arrastando')) toque=null; // segurou um app para arrastar
     if (!toque) return;
     const dx=e.touches[0].clientX-toque.x, dy=e.touches[0].clientY-toque.y;
     if (!toque.certo) {

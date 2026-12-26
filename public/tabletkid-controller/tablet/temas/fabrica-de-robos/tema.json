@@ -1,0 +1,21 @@
+{
+  "id": "fabrica-de-robos",
+  "nome": "Fábrica de robôs",
+  "cores": {
+    "fundo": "#DDE9F2",
+    "cartao": "#FFFFFF",
+    "texto": "#1E3246",
+    "destaque": "#E98A6B"
+  },
+  "fundo": {
+    "deitado": "fundo-deitado.svg",
+    "emPe": "fundo-em-pe.svg"
+  },
+  "personagem": "personagem.svg",
+  "icones": {
+    "tamanho": "grande",
+    "formato": "arredondado",
+    "mostrarNome": true
+  },
+  "som": false
+}

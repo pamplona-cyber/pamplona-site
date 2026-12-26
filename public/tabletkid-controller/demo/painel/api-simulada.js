@@ -32,7 +32,6 @@ export async function obterTablet() {
 async function ligado() {
   const tablet = await obterTablet();
   if (!tablet.macEncontrado) throw new Error('Mac não encontrado. Confira se ele está ligado e na mesma rede Wi-Fi.');
-  if (tablet.conexao === 'desconectado') throw new Error('Tablet desconectado. Conecte o tablet e tente de novo.');
   return tablet;
 }
 export async function atualizarConexao(conexao) {

@@ -1,31 +1,24 @@
 [
   {
-    "id": "expedicao-lunar",
-    "nome": "Expedição lunar",
+    "id": "blocos-de-montar",
+    "nome": "Blocos de montar",
+    "rotuloPersonagem": "Bonequinho de blocos",
+    "origem": "blocos-de-montar",
+    "miniatura": "../tablet/temas/blocos-de-montar/fundo-deitado.svg"
+  },
+  {
+    "id": "mundo-dos-doces",
+    "nome": "Mundo dos doces",
+    "rotuloPersonagem": "Bolinho",
+    "origem": "mundo-dos-doces",
+    "miniatura": "../tablet/temas/mundo-dos-doces/fundo-deitado.svg"
+  },
+  {
+    "id": "fabrica-de-robos",
+    "nome": "Fábrica de robôs",
     "rotuloPersonagem": "Robô",
-    "origem": "expedicao-lunar",
-    "miniatura": "../tablet/temas/expedicao-lunar/miniatura.webp"
-  },
-  {
-    "id": "bosque-tranquilo",
-    "nome": "Bosque tranquilo",
-    "rotuloPersonagem": "Coelho",
-    "origem": "bosque-tranquilo",
-    "miniatura": "../tablet/temas/bosque-tranquilo/miniatura.webp"
-  },
-  {
-    "id": "mar-de-papel",
-    "nome": "Mar de papel",
-    "rotuloPersonagem": "Barco",
-    "origem": "mar-de-papel",
-    "miniatura": "../tablet/temas/mar-de-papel/miniatura.webp"
-  },
-  {
-    "id": "jardim-de-formas",
-    "nome": "Jardim de formas",
-    "rotuloPersonagem": "Pipa",
-    "origem": "jardim-de-formas",
-    "miniatura": "../tablet/temas/jardim-de-formas/miniatura.webp"
+    "origem": "fabrica-de-robos",
+    "miniatura": "../tablet/temas/fabrica-de-robos/fundo-deitado.svg"
   },
   {
     "id": "fundo-do-mar",
@@ -82,5 +75,33 @@
     "rotuloPersonagem": "Vaca",
     "origem": "fazendinha",
     "miniatura": "../tablet/temas/fazendinha/fundo-deitado.svg"
+  },
+  {
+    "id": "expedicao-lunar",
+    "nome": "Expedição lunar",
+    "rotuloPersonagem": "Robô",
+    "origem": "expedicao-lunar",
+    "miniatura": "../tablet/temas/expedicao-lunar/miniatura.webp"
+  },
+  {
+    "id": "bosque-tranquilo",
+    "nome": "Bosque tranquilo",
+    "rotuloPersonagem": "Coelho",
+    "origem": "bosque-tranquilo",
+    "miniatura": "../tablet/temas/bosque-tranquilo/miniatura.webp"
+  },
+  {
+    "id": "mar-de-papel",
+    "nome": "Mar de papel",
+    "rotuloPersonagem": "Barco",
+    "origem": "mar-de-papel",
+    "miniatura": "../tablet/temas/mar-de-papel/miniatura.webp"
+  },
+  {
+    "id": "jardim-de-formas",
+    "nome": "Jardim de formas",
+    "rotuloPersonagem": "Pipa",
+    "origem": "jardim-de-formas",
+    "miniatura": "../tablet/temas/jardim-de-formas/miniatura.webp"
   }
 ]
