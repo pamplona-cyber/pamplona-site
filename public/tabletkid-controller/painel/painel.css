@@ -256,4 +256,4 @@ button[data-dica]:disabled{opacity:1;color:color-mix(in srgb,var(--ink) 38%,tran
 @media(max-width:1000px){.apps-grade{grid-template-columns:minmax(0,1fr)}.apps-tela{position:static}}
 @media(max-width:730px){.faixa{padding-left:max(var(--espaco-4),env(safe-area-inset-left));padding-right:max(var(--espaco-4),env(safe-area-inset-right));flex-wrap:wrap}.faixa>.ico{display:none}.app-opcoes{padding-left:var(--espaco-3)}}
 @media(prefers-reduced-motion:reduce){.segurar.cheio::before{transition-duration:2s!important}.mexendo .pt-item .pt-ic,.mexendo .pt-item .pt-pasta{animation:none!important}}
-.topo .pilula{white-space:nowrap}
+.topo .pilula{white-space:nowrap}@media(max-width:730px){.topo .pilula{min-width:0;flex:0 1 auto;font-size:var(--texto-miudo);line-height:1.15;white-space:normal;text-align:left}}
