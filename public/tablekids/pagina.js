@@ -97,7 +97,7 @@ senha();
 
 // ---- Comercial: em pé no celular, deitado no computador ----
 { const v=$('#filme video'), b=$('#filme button'), emPe=matchMedia('(max-width:760px)'); let comecou=false;
-  const formato=()=>{ if (comecou) return; const f=emPe.matches?'comercial-vertical':'comercial'; v.src=f+'.mp4'; v.poster=f+'.jpg'; };
+  const formato=()=>{ if (comecou) return; const f=emPe.matches?'comercial-vertical':'comercial'; v.src='/api/video/'+f+'.mp4'; v.poster=f+'.jpg'; };
   formato(); emPe.addEventListener('change',formato); v.controls=false; b.hidden=false;
   const inicio=()=>{ comecou=true; b.hidden=true; v.controls=true; };
   b.addEventListener('click',()=>{ inicio(); v.play().catch(()=>{}); v.focus({preventScroll:true}); }); v.addEventListener('play',inicio); }

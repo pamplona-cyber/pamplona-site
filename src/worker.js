@@ -5,6 +5,8 @@
 //   os NOMES de exibição, por no máximo 24 horas).
 import { DurableObject } from 'cloudflare:workers';
 
+import { video } from './video.js';
+
 export { PonteTablekids } from './ponte.js';
 
 const DIA = 24 * 60 * 60 * 1000;
@@ -86,6 +88,8 @@ export default {
     const m = url.pathname.match(/^\/api\/sala\/([A-Z0-9]{4,12})$/);
     if (m) return env.SALA.get(env.SALA.idFromName(m[1])).fetch(req);
     if (url.pathname.startsWith('/api/tablekids/')) return env.PONTE.get(env.PONTE.idFromName('casa')).fetch(req);
+    const v = url.pathname.match(/^\/api\/video\/(comercial|comercial-vertical)\.mp4$/);
+    if (v) return video(req, env, v[1]);
     if (url.pathname.startsWith('/api/')) return new Response('Não encontrado', { status: 404 });
     return env.ASSETS.fetch(req);
   },
