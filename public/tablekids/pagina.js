@@ -94,3 +94,10 @@ const pontos=()=>{ $('#pontos').innerHTML=dig<4?[0,1,2,3].map(i=>'<i class="'+(i
 $('#tipos').addEventListener('click',e=>{ const b=e.target.closest('button'); if (!b) return; tipo=b.textContent; dig=0; senha(); [...$('#tipos').children].find(x=>x.textContent===tipo).focus({preventScroll:true}); });
 $('#teclas').addEventListener('click',e=>{ if (!e.target.closest('button')||dig>=4) return; dig++; pontos(); clearTimeout(volta); if (dig===4) volta=setTimeout(()=>{ dig=0; pontos(); },1800); });
 senha();
+
+// ---- Comercial: em pé no celular, deitado no computador ----
+{ const v=$('#filme video'), b=$('#filme button'), emPe=matchMedia('(max-width:760px)'); let comecou=false;
+  const formato=()=>{ if (comecou) return; const f=emPe.matches?'comercial-vertical':'comercial'; v.src=f+'.mp4'; v.poster=f+'.jpg'; };
+  formato(); emPe.addEventListener('change',formato); v.controls=false; b.hidden=false;
+  const inicio=()=>{ comecou=true; b.hidden=true; v.controls=true; };
+  b.addEventListener('click',()=>{ inicio(); v.play().catch(()=>{}); v.focus({preventScroll:true}); }); v.addEventListener('play',inicio); }
