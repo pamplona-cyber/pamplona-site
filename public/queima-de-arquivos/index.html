@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Queima de Arquivos — Organize fotos, vídeos e arquivos no Mac</title>
+<meta name="description" content="Compare fotos parecidas, encontre duplicatas e decida o que fica no seu Mac. Conheça o Queima de Arquivos, de Tiago Pamplona, e baixe a versão de testes.">
+<meta name="theme-color" content="#101012">
+<link rel="canonical" href="https://pamplona.ia.br/queima-de-arquivos/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Queima de Arquivos — Todo arquivo tem um destino.">
+<meta property="og:description" content="Uma mesa de triagem para fotos, vídeos e documentos. Escolha o que fica, direto no seu Mac.">
+<meta property="og:url" content="https://pamplona.ia.br/queima-de-arquivos/">
+<meta property="og:image" content="https://pamplona.ia.br/queima-de-arquivos/compartilhar.jpg">
+<meta property="og:image:alt" content="Cachorro caramelo na ficha de arquivo sobre a mesa de triagem.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+<symbol id="arr" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="stack" viewBox="0 0 24 24"><rect x="7" y="7" width="14" height="14" rx="2"/><path d="M3 16V5a2 2 0 0 1 2-2h11M8 18l4-4 3 3 2-2 4 4"/><circle cx="16" cy="11" r="1"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 3.5 5v6c0 5.6 4.3 9 8.5 11 4.2-2 8.5-5.4 8.5-11V5Z"/><path d="m8.5 12 2.25 2.25 4.75-5"/></symbol>
+<symbol id="keep" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 6 9 7 9-7"/></symbol>
+<symbol id="burn" viewBox="0 0 24 24"><path d="M12 2c1 4 5 5 6 8 3 5 0 11-6 11-5 0-8-4-7-8 .5-2 2-3 4-5 0 3 1 3 2 3 2-3 1-6 1-9Z"/></symbol>
+</svg>
+<a class="skip" href="#principal">Pular para o conteúdo</a>
+<header><div class="wrap nav">
+<a class="brand" href="#principal"><img src="icone.svg" width="42" height="42" alt="">Queima de Arquivos</a>
+<nav aria-label="Menu"><a href="#recursos">Recursos</a><a href="#teste">Demonstração</a><a href="#duvidas">Dúvidas</a></nav>
+<button type="button" class="mini" data-download>Baixar <svg aria-hidden="true"><use href="#down"/></svg></button>
+</div></header>
+<main id="principal">
+<section class="hero" aria-label="Queima de Arquivos para Mac">
+<div class="wrap spread">
+<div class="intro">
+<span class="label flag">Versão de testes &nbsp; / &nbsp; v0.1.0</span>
+<h1>Todo arquivo<br>tem um <span>destino.<svg aria-hidden="true" viewBox="0 0 292 16" preserveAspectRatio="none"><path d="M2 13Q110-2 289 6L281 10Q146 4 4 16Z" stroke="none" fill="#dc4b3d"/></svg></span></h1>
+<p>Encontre duplicatas, compare fotos parecidas e escolha o que fica. O Queima de Arquivos organiza a revisão em pequenos lotes, direto no seu Mac.</p>
+<div class="actions"><button class="primary" data-download><svg aria-hidden="true"><use href="#down"/></svg>Baixar para Mac</button><a class="try" href="#teste">Testar aqui <svg aria-hidden="true"><use href="#arr"/></svg></a></div>
+<p class="spec">macOS 14 ou superior · Apple Silicon · ZIP de 2 MB</p>
+<noscript>Ative o JavaScript para experimentar e abrir o termo de ciência antes do download.</noscript>
+</div>
+<div class="art" role="img" aria-label="Ficha com a foto de um cachorro caramelo, o carimbo Destino pendente e uma tira de filme sobre uma pasta.">
+<svg class="dossie" viewBox="712 10 890 886" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="papel" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#E9D9B8"/><stop offset=".7" stop-color="#C7AB7A"/><stop offset="1" stop-color="#AD8859"/></linearGradient>
+<linearGradient id="rastro"><stop stop-color="#DC4B3D" stop-opacity=".72"/><stop offset="1" stop-color="#DC4B3D" stop-opacity=".12"/></linearGradient>
+<filter id="papel-sombra" x="-.4" y="-.3" width="1.8" height="1.8"><feDropShadow dx="9" dy="28" stdDeviation="22" flood-color="#100c08" flood-opacity=".72"/></filter>
+<filter id="grao"><feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/></filter>
+<clipPath id="foto-corte"><rect x="856" y="143" width="499" height="516"/></clipPath>
+<clipPath id="contato-corte"><rect x="1249" y="667" width="118" height="72"/><rect x="1374" y="667" width="118" height="72"/></clipPath>
+</defs>
+<g id="moldura">
+<g transform="rotate(6 1132 463)" filter="url(#papel-sombra)">
+<path d="M801 201h57v-44h223l16 44h389v526l-21 24H801Z" fill="#8A6A43" stroke="#554232" stroke-width="2"/>
+<path d="M820 188h52v-39h203l20 39h370v541H820Z" fill="url(#papel)" stroke="#b5976c" stroke-width="2"/>
+<path d="M838 207h608m-608 497h608" stroke="#6e5236" stroke-opacity=".53"/>
+</g>
+<g transform="rotate(-5.5 1106 434)">
+<path d="M829 113h552v613l-32 31H829Z" fill="#0e0c0b" opacity=".45" transform="translate(13 18)"/>
+<path d="M829 113h552v613l-32 31H829Z" fill="#e8d9bb" stroke="#cbb48f" stroke-width="1.5"/>
+<path d="M1349 757v-31h32Z" fill="#a68663"/>
+<rect x="851" y="138" width="509" height="526" fill="#3d332d"/>
+</g>
+<g transform="translate(35 0) rotate(-9 1334 715)">
+<rect x="1220" y="648" width="291" height="109" fill="#211818" stroke="#83705a" stroke-width="1"/>
+<path d="M1234 660h263m-263 86h263" stroke="#836b50" stroke-width="2" stroke-dasharray="10 8"/>
+</g>
+</g>
+<g id="fotografia">
+<g transform="rotate(-5.5 1106 434)">
+<image x="856" y="143" width="499" height="516" preserveAspectRatio="xMidYMid slice" clip-path="url(#foto-corte)" href="caramelo.webp"/>
+</g>
+<g transform="translate(35 0) rotate(-9 1334 715)" clip-path="url(#contato-corte)">
+<image x="1249" y="667" width="118" height="72" preserveAspectRatio="xMidYMid slice" href="quadra.webp"/>
+<image x="1374" y="667" width="118" height="72" preserveAspectRatio="xMidYMid slice" href="quadra.webp"/>
+</g>
+</g>
+<g><g transform="rotate(-5.5 1106 434)">
+<path d="M860 696h11v39m427-40h39v12m-477-30h490" fill="none" stroke="#786144" stroke-width="1.4" stroke-opacity=".7"/>
+<path d="M1237 56c-16 0-22 8-22 19v93a12 12 0 0 0 24 0v-73" transform="translate(-32 30)" stroke="#3A2A1E" stroke-opacity=".7" stroke-width="5" fill="none"/>
+<path d="M1237 56c-16 0-22 8-22 19v93a12 12 0 0 0 24 0v-73" transform="translate(-34 28)" stroke="#c4bbaa" stroke-width="4" fill="none"/>
+</g>
+<g transform="translate(-42 0) rotate(-11 1195 702)" stroke="#A72D24" fill="none">
+<rect x="1039" y="675" width="304" height="51" rx="2" stroke-width="3"/>
+<rect x="1044" y="680" width="294" height="41" rx="1" stroke-width=".8"/>
+</g>
+</g>
+<g transform="rotate(-5.5 1106 434)" fill="#45301F" class="mono" font-size="13">
+<text x="881" y="707" letter-spacing=".4">IMG_3278.HEIC</text><text x="881" y="730">FOTO     3,8 MB</text>
+</g>
+<text class="mono" transform="translate(-42 0) rotate(-11 1195 702)" x="1191" y="707" text-anchor="middle" fill="#8D281F" font-size="19" letter-spacing=".8">DESTINO PENDENTE</text>
+</svg>
+</div></div>
+</section>
+<section class="wrap features" id="recursos" aria-label="Recursos">
+<article><svg aria-hidden="true"><use href="#stack"/></svg><h2>Compare lado a lado</h2><p>O app agrupa duplicatas, sequências de fotos e capturas de tela antigas. Amplie duas imagens e escolha a melhor.</p></article>
+<article><svg aria-hidden="true"><use href="#grid"/></svg><h2>Faça um lote por vez</h2><p>Divida a pasta em lotes de 30, 50 ou 100 itens. Veja até 15 de uma vez e retome de onde parou.</p></article>
+<article><svg aria-hidden="true"><use href="#shield"/></svg><h2>Você dá a palavra final</h2><p>Revise a fila e veja quanto espaço os arquivos ocupam. Só a sua confirmação envia os itens para a Lixeira.</p></article>
+</section>
+<section id="teste" class="demo"><div class="wrap demo-layout">
+<div><span class="label">Demonstração interativa</span><h2>Essa vai ou fica?</h2>
+<p>Experimente com três exemplos. A demonstração não acessa os arquivos do seu dispositivo.</p>
+<p><strong class="green">Manter</strong> preserva o original. <strong class="orange">Queimar</strong> coloca o item na fila de exclusão. Mudou de ideia? Desfaça a última decisão.</p>
+<div class="shortcuts"><kbd>1</kbd> Manter <kbd>2</kbd> Queimar <kbd>Z</kbd> Desfazer</div></div>
+<div id="mesa" class="board" role="group" aria-label="Mesa de triagem simulada" tabindex="0">
+<div class="top"><span id="counter">01 / 03</span><button id="undo" disabled>↶ &nbsp; Desfazer</button></div>
+<div class="screen"><figure id="file"><img id="image" src="caramelo.webp" alt="Cachorro caramelo"><figcaption>IMG_3278.HEIC</figcaption></figure>
+<div id="summary" hidden><h3>Lote encerrado.</h3><p id="score"></p><button id="reset" class="mini">Testar novamente</button></div></div>
+<div class="choices"><button id="save"><svg aria-hidden="true"><use href="#keep"/></svg> Manter</button><button id="discard"><svg aria-hidden="true"><use href="#burn"/></svg> Queimar</button></div>
+<div role="status" id="feedback">Nenhum arquivo na fila de exclusão.</div>
+</div></div></section>
+<section id="duvidas" class="wrap faq"><div><span class="label">Dúvidas frequentes</span><h2>Antes de baixar</h2></div>
+<div class="questions">
+<details><summary>Funciona no meu Mac?</summary><p>Esta versão requer macOS 14 ou mais recente e chip Apple Silicon (M1 ou posterior). Confira o chip e a versão em “Sobre Este Mac”, no menu Apple. Ainda não há versão para Macs Intel, Windows ou celulares.</p></details>
+<details><summary>Como instalo e começo a testar?</summary><p>Descompacte o ZIP e abra o aplicativo. Escolha “Explorar demonstração” para começar com 20 cópias de teste. A Lixeira funciona de verdade também nesse modo. A versão tem assinatura local e ainda não foi notarizada pela Apple. O macOS pode bloquear a abertura. Mantenha as proteções do sistema ativadas.</p></details>
+<details><summary>Preciso enviar minhas fotos para algum servidor?</summary><p>Não. O app analisa os arquivos no próprio Mac e funciona offline. Caminhos, miniaturas e decisões ficam salvos no computador. Você pode limpar a análise ou excluir uma sessão na tela inicial.</p></details>
+<details><summary>Posso usar o Google Drive, o iCloud ou o celular?</summary><p>Esta versão abre pastas e arquivos locais. Baixe ou exporte cópias para uma pasta local fora da sincronização e escolha essa pasta no aplicativo.</p></details>
+<details><summary>O que acontece quando clico em Queimar?</summary><p>O arquivo entra na fila de exclusão. Você pode desfazer a decisão ou retirá-lo da fila. Depois da confirmação, a remoção é real. Procure o item na Lixeira do Finder e use “Colocar de Volta”, se disponível. O app não esvazia a Lixeira.</p></details>
+</div></section>
+<section class="last"><div class="wrap"><h2>Comece por uma pasta.</h2><button class="primary" data-download><svg aria-hidden="true"><use href="#down"/></svg>Baixar para Mac</button></div></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="#principal"><img src="icone.svg" alt="" width="34" height="34">Queima de Arquivos</a><p>Desenvolvido por <strong>Tiago Pamplona</strong></p><a href="https://pamplona.ia.br/">pamplona.ia.br ↗</a></div></footer>
+<dialog aria-labelledby="term-title" aria-describedby="about">
+<div class="modal"><div class="top"><span class="label flag">Versão de testes · 0.1.0</span><button class="close" aria-label="Fechar aviso">×</button></div>
+<h2 id="term-title">Termo de ciência</h2>
+<p id="about">O <strong>Queima de Arquivos</strong> é um aplicativo para Mac desenvolvido por <strong>Tiago Pamplona</strong>. Ele analisa fotos, vídeos e documentos locais e ajuda você a escolher o que manter ou enviar para a Lixeira.</p>
+<p><strong>O app ainda está em desenvolvimento.</strong> Pode apresentar falhas, sugerir arquivos por engano ou causar perda de dados. Faça backup e comece com cópias ou com a demonstração.</p>
+<p><strong>A exclusão é real.</strong> “Queimar” coloca o arquivo na fila de exclusão. Ao confirmar “Mover para a Lixeira”, você retira os arquivos das pastas originais. Em pastas sincronizadas, alterações podem chegar a outros aparelhos. A recuperação não é garantida.</p>
+<p class="fine">Mac com Apple Silicon e macOS 14 ou superior. A assinatura é local e o app ainda não foi notarizado pela Apple. O macOS pode impedir a abertura.</p>
+<form method="dialog">
+<label><input type="checkbox" name="ciencia" value="v0.1.0" required><span>Li e entendi o aviso. Estou ciente de que esta é uma versão em testes e de que posso perder arquivos.</span></label>
+<button class="primary" type="submit" disabled><svg aria-hidden="true"><use href="#down"/></svg>Baixar o ZIP para Mac</button>
+<p id="message" role="status"></p>
+</form></div></dialog>
+<script src="site.js"></script>
+</body></html>

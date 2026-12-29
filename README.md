@@ -5,6 +5,7 @@ Site da Pamplona Filmes e os webapps publicados em `pamplona.ia.br/<app>`.
 | Caminho | O que é |
 |---|---|
 | `/` | Central de projetos e ferramentas |
+| `/queima-de-arquivos/` | Página e demonstração do app para Mac. Ao atualizar o ZIP, sincronize nome, versão do termo e SHA-256 no site.js, index.html, Worker e wrangler.jsonc. |
 | `/pamplonacut/` | Editor de linha do tempo (NLE) que abre uma pasta de vídeos do computador |
 | `/tablekids/` | Apresentação do Tablekids (fonte em `site/` do repositório privado `tablekids-controller`; não editar aqui) |
 | `/tabletkid-controller/` | Tablekids Controller: painel da família, com entrada por código (servidor em `src/ponte.js`); demonstração em `demo/` (gerado por `publicar-web.sh` do repositório privado `tablekids-controller`; não editar aqui) |

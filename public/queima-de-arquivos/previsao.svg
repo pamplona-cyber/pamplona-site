@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="860" viewBox="0 0 520 860" role="img" aria-label="Captura fictícia de uma previsão do tempo em Fortaleza">
+<defs><linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#26475d"/><stop offset="1" stop-color="#6692a8"/></linearGradient></defs>
+<rect width="520" height="860" fill="url(#sky)"/><circle cx="409" cy="180" r="64" fill="#edc087"/>
+<g fill="#f9f5e9" font-family="Arial,sans-serif"><text x="38" y="48" font-size="21">18:17</text><text x="44" y="132" font-size="30">Fortaleza</text><text x="42" y="231" font-size="92">29°</text><text x="47" y="276" font-size="20">Parcialmente nublado</text></g>
+<path d="M0 386Q118 326 219 381T520 345V495H0" fill="#c2d0d0" opacity=".26"/>
+<rect x="34" y="420" width="452" height="148" rx="18" fill="#1d3b4c" opacity=".82"/><rect x="34" y="587" width="452" height="222" rx="18" fill="#1d3b4c" opacity=".82"/>
+<g fill="#faf7ee" font-size="21" font-family="Arial,sans-serif">
+<text x="56" y="462">Próximas horas</text><text x="56" y="516">19h   28°</text><text x="190" y="516">20h   27°</text><text x="329" y="516">21h   27°</text>
+<text x="56" y="631">Amanhã</text><text x="56" y="683">Sensação térmica</text><text x="407" y="683">31°</text><text x="56" y="743">Chance de chuva</text><text x="398" y="743">15%</text>
+</g><path d="M55 650h408M55 702h408" stroke="#9cbbca" opacity=".72"/>
+</svg>

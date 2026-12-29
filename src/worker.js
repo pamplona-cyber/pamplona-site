@@ -85,6 +85,22 @@ export class Sala extends DurableObject {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
+    // A confirmação é feita a cada download, sem salvar dados do visitante.
+    const pacote = 'Queima-de-Arquivos-Mac-0.1.0.zip';
+    if (url.pathname === '/queima-de-arquivos/' + pacote) {
+      if (req.method !== 'POST' || req.headers.get('Origin') !== url.origin ||
+          req.headers.get('X-Queima-Ciencia') !== 'v0.1.0') {
+        return Response.redirect(new URL('/queima-de-arquivos/', url), 303);
+      }
+      const arquivo = await env.ASSETS.fetch(new Request(url.origin + url.pathname));
+      if (!arquivo.ok) return arquivo;
+      return new Response(arquivo.body, { headers: {
+        'Content-Type': 'application/zip',
+        'Content-Disposition': 'attachment; filename="' + pacote + '"',
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'private, no-store'
+      } });
+    }
     const m = url.pathname.match(/^\/api\/sala\/([A-Z0-9]{4,12})$/);
     if (m) return env.SALA.get(env.SALA.idFromName(m[1])).fetch(req);
     if (url.pathname.startsWith('/api/tablekids/')) return env.PONTE.get(env.PONTE.idFromName('casa')).fetch(req);
