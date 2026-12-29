@@ -3,13 +3,7 @@
 const $ = s => document.querySelector(s);
 const modal = $('dialog'), check = $('input[name=ciencia]'), form = $('form');
 const submit = $('[type=submit]'), message = $('#message');
-const filename = 'Queima-de-Arquivos-Mac-0.1.0.zip';
-const expected = '537c2813a83f489925bb1e4646e98ade4d195da37472c272d9dc9ecd6dc67d34';
-
-let request;
 function resetForm() {
-  if (request) request.abort();
-  request = null;
   check.checked = check.disabled = false;
   submit.disabled = true;
   message.textContent = '';
@@ -24,50 +18,22 @@ $('.close').onclick = () => modal.close();
 modal.addEventListener('click', e => { if (e.target === modal) modal.close(); });
 modal.addEventListener('close', resetForm);
 check.onchange = () => {
-  submit.disabled = !check.checked || !!request;
+  submit.disabled = !check.checked;
   message.textContent = '';
 };
-function inform(text) {
-  message.textContent = text;
-  message.scrollIntoView({block:'nearest'});
-}
-form.onsubmit = async e => {
-  e.preventDefault();
-  if (!modal.open || request || !check.checked || submit.disabled) return;
-  const job = request = new AbortController();
-  const timeout = setTimeout(() => job.abort(), 60000);
-  check.disabled = submit.disabled = true;
-  inform('Conferindo o arquivo…');
-  try {
-    const result = await fetch('/queima-de-arquivos/' + filename, {
-      method:'POST',
-      headers:{'X-Queima-Ciencia':check.value},
-      signal:job.signal, mode:'same-origin', redirect:'error', cache:'no-store'});
-    if (!result.ok) throw Error('download');
-    const data = await result.arrayBuffer();
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-    if (Array.from(hash, n => n.toString(16).padStart(2,'0')).join('') !== expected) throw Error('arquivo');
-    if (job !== request || !modal.open || job.signal.aborted) return;
-    const a = document.createElement('a');
-    const url = URL.createObjectURL(new Blob([data], {type:'application/zip'}));
-    a.href = url;
-    a.download = filename;
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url),60000);
-    check.checked = false;
-    inform('Download solicitado. Confira os downloads do navegador e descompacte o ZIP para começar.');
-  } catch (error) {
-    if (job === request && modal.open) inform('Não foi possível baixar e verificar esta versão. Tente novamente em instantes.');
-  } finally {
-    clearTimeout(timeout);
-    if (job === request) {
-      request = null;
-      check.disabled = false;
-      submit.disabled = !check.checked;
-    }
+form.onsubmit = e => {
+  if (!modal.open || !check.checked || submit.disabled) {
+    e.preventDefault();
+    return;
   }
+  submit.disabled = true;
+  // Só desmarcar depois de o navegador capturar os campos do formulário.
+  setTimeout(() => {
+    check.checked = false;
+    if (!modal.open) return;
+    message.textContent = 'Download solicitado. Confira os downloads do navegador e descompacte o ZIP para começar.';
+    message.scrollIntoView({block:'nearest'});
+  },0);
 };
 const examples = [
   ['caramelo.webp','IMG_3278.HEIC','Cachorro caramelo'],

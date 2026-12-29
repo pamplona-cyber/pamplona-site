@@ -8,7 +8,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/queima-de-arquivos/Queima-de-Arquivos-Mac-0.1.0.zip"],
+    "run_worker_first": ["/queima-de-arquivos", "/queima-de-arquivos/", "/queima-de-arquivos/Queima-de-Arquivos-Mac-0.1.0.zip"],
     "not_found_handling": "404-page",
     "html_handling": "auto-trailing-slash"
   },

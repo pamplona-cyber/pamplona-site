@@ -85,16 +85,34 @@ export class Sala extends DurableObject {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
-    // A confirmação é feita a cada download, sem salvar dados do visitante.
+    const pagina = '/queima-de-arquivos/';
     const pacote = 'Queima-de-Arquivos-Mac-0.1.0.zip';
-    if (url.pathname === '/queima-de-arquivos/' + pacote) {
-      if (req.method !== 'POST' || req.headers.get('Origin') !== url.origin ||
-          req.headers.get('X-Queima-Ciencia') !== 'v0.1.0') {
-        return Response.redirect(new URL('/queima-de-arquivos/', url), 303);
-      }
+    const download = url.pathname === pagina + pacote;
+    if (url.hostname === 'pamplona.ia.br' && url.protocol === 'http:' &&
+        (download || url.pathname === pagina || url.pathname === pagina.slice(0,-1))) {
+      return Response.redirect('https://pamplona.ia.br' + pagina + url.search, 303);
+    }
+    // O navegador envia o termo como formulário. Não guardamos registros de aceite.
+    if (download) {
+      const voltar = () => Response.redirect(new URL(pagina, url), 303);
+      if (req.method !== 'POST' || req.headers.get('Origin') !== url.origin) return voltar();
+      const versao = 'v0.1.0';
+      const formulario = req.headers.get('Content-Type')?.startsWith('application/x-www-form-urlencoded');
+      const tamanho = Number(req.headers.get('Content-Length'));
+      const aceitou = formulario && tamanho > 0 && tamanho < 128 &&
+        new URLSearchParams(await req.text()).get('ciencia') === versao;
+      // A primeira versão da página usa este cabeçalho em vez do formulário.
+      if (!aceitou && req.headers.get('X-Queima-Ciencia') !== versao) return voltar();
       const arquivo = await env.ASSETS.fetch(new Request(url.origin + url.pathname));
-      if (!arquivo.ok) return arquivo;
-      return new Response(arquivo.body, { headers: {
+      const dados = arquivo.ok ? await arquivo.arrayBuffer() : null;
+      const esperado = '537c2813a83f489925bb1e4646e98ade4d195da37472c272d9dc9ecd6dc67d34';
+      const hash = dados && await crypto.subtle.digest('SHA-256', dados);
+      if (!hash || [...new Uint8Array(hash)].map(n => n.toString(16).padStart(2,'0')).join('') !== esperado) {
+        return new Response('Não foi possível verificar o aplicativo. Volte à página e tente novamente mais tarde.', {
+          status: 503, headers: { 'Content-Type': 'text/plain;charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      }
+      return new Response(dados, { headers: {
         'Content-Type': 'application/zip',
         'Content-Disposition': 'attachment; filename="' + pacote + '"',
         'X-Content-Type-Options': 'nosniff',
